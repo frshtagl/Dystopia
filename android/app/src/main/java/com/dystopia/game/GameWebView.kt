@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
-import androidx.webkit.WebViewClientCompat
+import android.webkit.WebViewClient
 
 internal const val DYSTOPIA_ORIGIN = "https://appassets.androidplatform.net"
 
@@ -103,7 +103,7 @@ private fun createDystopiaWebView(
         bridge.install()
         tag = bridge
 
-        webViewClient = object : WebViewClientCompat() {
+        webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(
                 view: WebView,
                 request: WebResourceRequest
