@@ -5,18 +5,29 @@ This foundation packages the existing `web/` WebGL build inside a Kotlin/Jetpack
 ## Implemented foundation
 
 - Full-screen landscape Android shell with a hardware-accelerated WebView.
-- Offline local asset serving through `WebViewAssetLoader` at `https://appassets.androidplatform.net/`, preserving absolute paths such as `/art/`, `/surface/`, `/light/`, `/iris/`, and `/second/`.
-- Network loads, file access, content access, cleartext traffic, mixed content, and untrusted navigation are blocked.
+- Offline local asset serving through `WebViewAssetLoader` at `https://appassets.androidplatform.net/`, preserving the original absolute asset paths.
+- Network loads, file/content access, cleartext traffic, mixed content, and untrusted navigation are blocked.
 - Origin- and main-frame-restricted AndroidX WebMessage bridge.
 - Preserves the source engine's existing coarse-pointer movement stick and camera-look gestures; adds native pause, flashlight, crouch, bounced-light, and photo actions.
 - Persists the last selected arrival point and quality preset locally.
 - Streams the existing HUD-free JPEG into `Pictures/DYSTOPIA` through MediaStore without broad storage permissions.
 - Handles WebView renderer termination by disposing and recreating the view.
-- GitHub Actions builds a debug APK against Android SDK 36.
+- GitHub Actions builds a debug APK.
+
+## Android build versions
+
+- Android Gradle Plugin: **9.1.1**
+- Gradle: **9.3.1**
+- Built-in Kotlin: **2.2.10** (Compose compiler plugin 2.2.10)
+- Compile SDK: **37**
+- Target SDK: **36**
+- Build Tools: **36.0.0**
+- Minimum SDK: **29**
+- JDK: **17**
+
+Target SDK remains 36. Compile SDK 37 is used to satisfy the December 2026 AndroidX Compose/Core AAR metadata requirements; compiling against 37 does not itself opt the app into API 37 runtime behaviour.
 
 ## Build
-
-Requirements: JDK 17, Android SDK Platform 36, Build Tools 36.0.0, and Gradle 8.13.
 
 From the repository root:
 
@@ -26,7 +37,7 @@ python3 android/scripts/verify_web_assets.py
 gradle --no-daemon -p android :app:assembleDebug
 ```
 
-The CI workflow installs the SDK packages, runs both verifiers, builds the debug APK, and uploads it as an artifact.
+CI installs Android Platform 37 and Build Tools 36.0.0, runs both verifiers, builds the debug APK, and uploads it as a workflow artifact.
 
 ## Three-room MVP
 
@@ -45,4 +56,4 @@ The existing `basin2`, `splash`, and `gallery2` arrival points remain available 
 
 ## Verification status
 
-Static checks and JavaScript syntax checks were run locally. A full Gradle build and physical-device WebGL2 test have not yet been run; the GitHub Actions result is the next acceptance gate.
+Static checks and JavaScript syntax checks have passed locally. The full Gradle build and physical-device WebGL2 test are still pending CI and device testing.

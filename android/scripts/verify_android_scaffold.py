@@ -29,7 +29,7 @@ def main() -> int:
 
     build_file = (APP / "build.gradle.kts").read_text(encoding="utf-8")
     required_build_tokens = (
-        "compileSdk = 36",
+        "compileSdk = 37",
         'buildToolsVersion = "36.0.0"',
         "targetSdk = 36",
         "minSdk = 29",
@@ -37,6 +37,9 @@ def main() -> int:
         'androidx.webkit:webkit:1.18.0',
     )
     missing = [token for token in required_build_tokens if token not in build_file]
+    root_build = (ANDROID / "build.gradle.kts").read_text(encoding="utf-8")
+    if 'version "9.1.1"' not in root_build or 'version "2.2.10"' not in root_build:
+        missing.append("AGP 9.1.1 / Compose compiler plugin 2.2.10")
     if missing:
         return fail("app build configuration is missing: " + ", ".join(missing))
 
@@ -77,10 +80,10 @@ def main() -> int:
     if not workflow.is_file():
         return fail(".github/workflows/android-ci.yml is missing")
     workflow_text = workflow.read_text(encoding="utf-8")
-    if '"platforms;android-36"' not in workflow_text or '"build-tools;36.0.0"' not in workflow_text:
-        return fail("CI must install Android platform 36 and Build Tools 36.0.0")
+    if '"platforms;android-37"' not in workflow_text or '"build-tools;36.0.0"' not in workflow_text:
+        return fail("CI must install Android platform 37, target SDK 36, and Build Tools 36.0.0")
 
-    print("Android scaffold OK: SDK 36, local WebView assets, restricted bridge, save/photo layer, and JS syntax.")
+    print("Android scaffold OK: compile SDK 37 / target SDK 36, local WebView assets, restricted bridge, save/photo layer, and JS syntax.")
     return 0
 
 
