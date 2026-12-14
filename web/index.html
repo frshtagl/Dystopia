@@ -28,6 +28,7 @@
     });
     // The native loading screen is dismissed only after the renderer and world are initialised.
     window.addEventListener("dystopia:engine-ready", function () {
+      console.info("[DYSTOPIA_ENGINE_READY]");
       try {
         window.DystopiaNative?.postMessage(JSON.stringify({
           version: 1, type: "engine-ready", payload: {}
