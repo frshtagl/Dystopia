@@ -51,6 +51,11 @@ def main() -> int:
         return fail("WebView must use local asset loading and block network loads")
     if "setOf(DYSTOPIA_ORIGIN)" not in bridge or "isMainFrame" not in bridge:
         return fail("native message bridge must enforce origin and main-frame restrictions")
+    if '"engine-ready" -> mainHandler.post' not in bridge:
+        return fail("native shell must wait for the WebGL engine-ready signal")
+    html_bootstrap = (WEB / "index.html").read_text(encoding="utf-8")
+    if 'type: "engine-ready"' not in html_bootstrap or "[DYSTOPIA_RUNTIME_ERROR]" not in html_bootstrap:
+        return fail("web bootstrap must report engine readiness and JavaScript error locations")
 
     required_sources = (
         APP / "src/main/java/com/dystopia/game/GameSaveStore.kt",
