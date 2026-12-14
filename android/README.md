@@ -35,6 +35,7 @@ From the repository root:
 python3 android/scripts/verify_android_scaffold.py
 python3 android/scripts/verify_web_assets.py
 gradle --no-daemon -p android :app:assembleDebug
+python3 android/scripts/verify_apk_assets.py android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 CI installs Android Platform 37 and Build Tools 36.0.0, runs both verifiers, builds the debug APK, and uploads it as a workflow artifact.
