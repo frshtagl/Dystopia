@@ -23,7 +23,7 @@ internal const val DYSTOPIA_ORIGIN = "https://appassets.androidplatform.net"
 private fun buildStartUrl(saveStore: GameSaveStore): String {
     val checkpoint = saveStore.checkpoint()
     val startParameter = if (checkpoint == GameSaveStore.CHECKPOINT_POOL) "" else "&start=$checkpoint"
-    return "$DYSTOPIA_ORIGIN/index.html?quality=${saveStore.quality()}$startParameter"
+    return "$DYSTOPIA_ORIGIN/index.html?quality=${saveStore.quality()}&android=1$startParameter"
 }
 
 @Composable
@@ -121,13 +121,18 @@ private fun createDystopiaWebView(
                 super.onPageFinished(view, url)
                 if (isTrustedGameUri(Uri.parse(url))) {
                     runCatching {
-                        val script = context.assets.open("native/mobile-controls.js")
+                        val mobileControls = context.assets.open("native/mobile-controls.js")
                             .bufferedReader()
                             .use { it.readText() }
-                        view.evaluateJavascript(script, null)
-                        onStatus("ready")
+                        val gameplayLayer = context.assets.open("native/gameplay-mvp.js")
+                            .bufferedReader()
+                            .use { it.readText() }
+                        view.evaluateJavascript(mobileControls) {
+                            view.evaluateJavascript(gameplayLayer, null)
+                            onStatus("ready")
+                        }
                     }.onFailure { error ->
-                        onStatus("error: mobile controls could not initialise: ${error.message}")
+                        onStatus("error: Android game layer could not initialise: ${error.message}")
                     }
                 }
             }

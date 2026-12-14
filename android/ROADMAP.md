@@ -20,11 +20,12 @@ The agreed route is **hybrid**: retain the existing WebGL world as the 3D viewpo
 **Exit gate:** a low-tier and a mid/high-tier device complete a 15-minute run without OOM or renderer crash.
 
 ## Week 3 — Three-room gameplay slice
-- Implement Pool Hall, Filtration/Showers, and Bassin des Iris as a playable sequence.
+- The first playable photo-evidence field log is now implemented across Pool Hall, Filter Gallery, Showers, Basin 2, and Iris checkpoints.
+- Extend the sequence with physical valve/light puzzles in Pool Hall, Filtration/Showers, and Bassin des Iris.
 - Add room-specific valve/light puzzles, light-resource progression, photo evidence scoring, and room unlock state.
 - Connect room completion and photo evidence to native saves and build the in-app photo album.
 
-**Dependency:** obtain the original editable scene source or isolate a safe, versioned patch point in the minified bundles. These mechanics are not part of the current walk-through and must not be represented as already implemented.
+**Dependency:** obtain the original editable scene source or isolate a safe, versioned patch point in the minified bundles. The photo-evidence sequence is implemented; the physical valve/light interactions remain future work and must not be represented as already implemented.
 
 ## Week 4 — Performance and asset work
 - Profile actual texture and light-bake residency per room.

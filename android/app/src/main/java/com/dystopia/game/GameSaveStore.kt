@@ -101,7 +101,7 @@ class GameSaveStore(context: Context) {
         private const val QUALITY_LOW = "low"
         private val ALLOWED_QUALITIES = setOf("low", "balanced", "high", "ultra")
         private val ALLOWED_CHECKPOINTS = setOf(
-            CHECKPOINT_POOL, "filters", "basin2", "splash", "gallery2", "iris"
+            CHECKPOINT_POOL, "filters", "showers", "basin2", "splash", "gallery2", "iris"
         )
     }
 }

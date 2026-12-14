@@ -12,6 +12,8 @@ This foundation packages the existing `web/` WebGL build inside a Kotlin/Jetpack
 - Persists the last selected arrival point and quality preset locally.
 - Streams the existing HUD-free JPEG into `Pictures/DYSTOPIA` through MediaStore without broad storage permissions.
 - Handles WebView renderer termination by disposing and recreating the view.
+- Exposes a guarded, Android-only game API (`android=1`) for checkpoint teleport/reset and player pose; the original QA/debug mode is not enabled.
+- Adds a five-checkpoint photographic field log: Pool Hall, Filter Gallery, Running Showers, Basin n° 2, and Bassin des Iris. Evidence only counts after the native photo export succeeds.
 - GitHub Actions builds a debug APK.
 
 ## Android build versions
@@ -45,7 +47,7 @@ CI installs Android Platform 37 and Build Tools 36.0.0, runs both verifiers, bui
 2. **Filtration / Showers** — existing `filters` arrival; intended first repair-and-water progression chapter.
 3. **Bassin des Iris** — existing `iris` arrival; visual climax and signature photograph.
 
-The existing `basin2`, `splash`, and `gallery2` arrival points remain available for testing. The current native foundation does **not** yet implement valve puzzles, flashlight battery economy, photo scoring, room unlock rules, or the full photo album UI. Those are the next gameplay phase and require a safe patch point in the original scene code.
+The existing `basin2`, `splash`, and `gallery2` arrival points remain available for testing. The current gameplay layer implements checkpoint-based photo evidence and local progress. It does **not** yet implement physical valve puzzles, flashlight battery economy, composition scoring, or a thumbnail photo-album screen. Those are the next gameplay phase and require a safe patch point in the original scene code.
 
 ## Important constraints
 

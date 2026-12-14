@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 ANDROID = ROOT / "android"
 APP = ANDROID / "app"
+WEB = ROOT / "web"
 
 
 def fail(message: str) -> int:
@@ -55,6 +56,7 @@ def main() -> int:
         APP / "src/main/java/com/dystopia/game/GameSaveStore.kt",
         APP / "src/main/java/com/dystopia/game/NativePhotoStore.kt",
         APP / "src/main/assets/native/mobile-controls.js",
+        APP / "src/main/assets/native/gameplay-mvp.js",
     )
     absent = [str(path.relative_to(ROOT)) for path in required_sources if not path.is_file()]
     if absent:
@@ -69,13 +71,18 @@ def main() -> int:
     if forbidden.intersection(permissions):
         return fail("broad legacy storage permission found in AndroidManifest.xml")
 
-    js = APP / "src/main/assets/native/mobile-controls.js"
+    js_files = [APP / "src/main/assets/native/mobile-controls.js", APP / "src/main/assets/native/gameplay-mvp.js"]
     try:
-        subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, text=True)
+        for js in js_files:
+            subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, text=True)
     except FileNotFoundError:
-        print("NOTE: Node.js not installed; skipped injected JavaScript syntax check")
+        print("NOTE: Node.js not installed; skipped injected JavaScript syntax checks")
     except subprocess.CalledProcessError as exc:
-        return fail(f"mobile-controls.js syntax check failed: {exc.stderr.strip()}")
+        return fail(f"injected JavaScript syntax check failed: {exc.stderr.strip()}")
+
+    android_bundle = WEB / "assets/index-android-bridge.js"
+    if not android_bundle.is_file() or "DystopiaAndroidGame" not in android_bundle.read_text(encoding="utf-8"):
+        return fail("Android-only game bridge bundle is missing or does not expose the guarded Android API")
 
     workflow = ROOT / ".github/workflows/android-ci.yml"
     if not workflow.is_file():
