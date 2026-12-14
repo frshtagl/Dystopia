@@ -62,8 +62,8 @@ def main() -> int:
     missing_fieldlog_controls = [token for token in required_fieldlog_controls if token not in fieldlog_js]
     if missing_fieldlog_controls:
         return fail("Android field log is missing required control IDs: " + ", ".join(missing_fieldlog_controls))
-    defined_fieldlog_ids = re.findall(r'\\bid="([^"]+)"', fieldlog_js)
-    referenced_fieldlog_ids = set(re.findall(r'\\bel\\("([^"]+)"\\)', fieldlog_js))
+    defined_fieldlog_ids = re.findall(r'\bid="([^"]+)"', fieldlog_js)
+    referenced_fieldlog_ids = set(re.findall(r'\bel\("([^"]+)"\\)', fieldlog_js))
     missing_referenced_ids = sorted(referenced_fieldlog_ids - set(defined_fieldlog_ids))
     duplicate_fieldlog_ids = sorted(
         item for item in set(defined_fieldlog_ids) if defined_fieldlog_ids.count(item) > 1
