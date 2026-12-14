@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    if (status != "ready") {
+                    if (status != "ready" && status != "fieldlog-ready") {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
