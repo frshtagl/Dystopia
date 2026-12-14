@@ -26,6 +26,16 @@
       const reason = event.reason;
       console.error("[DYSTOPIA_UNHANDLED_REJECTION]", reason && reason.stack ? reason.stack : String(reason));
     });
+    // The native loading screen is dismissed only after the renderer and world are initialised.
+    window.addEventListener("dystopia:engine-ready", function () {
+      try {
+        window.DystopiaNative?.postMessage(JSON.stringify({
+          version: 1, type: "engine-ready", payload: {}
+        }));
+      } catch (error) {
+        console.error("[DYSTOPIA_NATIVE_READY_SIGNAL_FAILED]", String(error));
+      }
+    }, { once: true });
   </script>
   <script type="module" crossorigin src="./assets/index-android-bridge.js"></script>
   <link rel="modulepreload" crossorigin href="./assets/geometry-BBNZXyrf.js">
