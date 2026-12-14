@@ -276,6 +276,7 @@
     document.addEventListener("visibilitychange", updateVisibility);
     updateVisibility();
     render();
+    console.info("[DYSTOPIA_FIELDLOG_READY]");
     return true;
   }
 
