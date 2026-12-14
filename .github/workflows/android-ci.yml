@@ -41,8 +41,8 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android 36 SDK packages
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0" "platform-tools"
+      - name: Install Android 37 compile SDK packages
+        run: sdkmanager --channel=3 "platforms;android-37" "build-tools;36.0.0" "platform-tools"
 
       - name: Verify Android wrapper scaffold
         run: python3 android/scripts/verify_android_scaffold.py
