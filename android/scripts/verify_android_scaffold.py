@@ -72,7 +72,12 @@ def main() -> int:
     if forbidden.intersection(permissions):
         return fail("broad legacy storage permission found in AndroidManifest.xml")
 
-    js_files = [APP / "src/main/assets/native/mobile-controls.js", APP / "src/main/assets/native/gameplay-mvp.js"]
+    js_files = [
+        APP / "src/main/assets/native/mobile-controls.js",
+        APP / "src/main/assets/native/gameplay-mvp.js",
+        WEB / "assets/index-android-bridge.js",
+        WEB / "assets/index-DTApfuKV.js",
+    ]
     try:
         for js in js_files:
             subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, text=True)
