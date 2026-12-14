@@ -72,6 +72,9 @@ class GameMessageBridge(
                         photoStore.handle(type, payload)
                     "checkpoint" -> saveStore.saveCheckpoint(payload.optString("value"))
                     "quality" -> saveStore.saveQuality(payload.optString("value"))
+                    "engine-ready" -> mainHandler.post {
+                        if (!closed) onStatus("ready")
+                    }
                     "haptic" -> sourceView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
                 }
             }
