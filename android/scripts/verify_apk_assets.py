@@ -78,6 +78,10 @@ def main() -> int:
                 '".bin.gz"+e',
                 '".bin"+e',
                 'r[0]===31&&r[1]===139',
+                'typeof matchMedia==="function"',
+                'typeof k?.addEventListener==="function"',
+                'typeof w?.addEventListener==="function"',
+                'Required game canvas #world is missing',
             )
             absent = [fragment for fragment in required_fragments if fragment not in bundle]
             if absent:
