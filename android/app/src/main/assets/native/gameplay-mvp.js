@@ -126,6 +126,10 @@
     document.body.appendChild(panel);
 
     const el = (id) => panel.querySelector(`#${id}`);
+    const missingControls = ["df-action", "df-collapse", "df-expand"].filter((id) => !el(id));
+    if (missingControls.length) {
+      throw new Error("DYSTOPIA field log is missing required controls: " + missingControls.join(", "));
+    }
     const position = () => game.walker.position;
     if (!progress.poolAnchor && current === "pool") {
       const p = position();
