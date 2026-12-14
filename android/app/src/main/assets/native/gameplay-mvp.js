@@ -210,7 +210,7 @@
         shutter.click();
       } else {
         document.getElementById("controls")?.click();
-        window.setTimeout() => document.getElementById("still")?.click(), 260);
+        window.setTimeout(() => document.getElementById("still")?.click(), 260);
       }
     };
 
