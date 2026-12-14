@@ -172,6 +172,9 @@ private fun createDystopiaWebView(
                 if (message.message() == "[DYSTOPIA_ENGINE_READY]") {
                     Log.i(TAG, "[DYSTOPIA_ENGINE_READY] $location")
                     onStatus("ready")
+                } else if (message.message() == "[DYSTOPIA_FIELDLOG_READY]") {
+                    Log.i(TAG, "[DYSTOPIA_FIELDLOG_READY] $location")
+                    onStatus("fieldlog-ready")
                 } else if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                     lastConsoleError = "error: ${message.message()}\n$location"
                     Log.e(TAG, "[DYSTOPIA_JS_ERROR] $lastConsoleError")
