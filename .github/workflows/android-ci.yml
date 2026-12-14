@@ -53,6 +53,9 @@ jobs:
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
 
+      - name: Verify packaged WebView assets
+        run: python3 android/scripts/verify_apk_assets.py android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7.0.2
         with:
