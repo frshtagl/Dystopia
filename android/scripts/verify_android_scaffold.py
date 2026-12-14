@@ -53,6 +53,16 @@ def main() -> int:
         return fail("native message bridge must enforce origin and main-frame restrictions")
     if '"engine-ready" -> mainHandler.post' not in bridge:
         return fail("native shell must wait for the WebGL engine-ready signal")
+    fieldlog_js = (APP / "src/main/assets/native/gameplay-mvp.js").read_text(encoding="utf-8")
+    required_fieldlog_controls = (
+        '<button class="df-expand" id="df-expand"',
+        '<button class="df-collapse" id="df-collapse"',
+        '<button class="df-action" id="df-action"',
+    )
+    missing_fieldlog_controls = [token for token in required_fieldlog_controls if token not in fieldlog_js]
+    if missing_fieldlog_controls:
+        return fail("Android field log is missing required control IDs: " + ", ".join(missing_fieldlog_controls))
+
     html_bootstrap = (WEB / "index.html").read_text(encoding="utf-8")
     if 'type: "engine-ready"' not in html_bootstrap or "[DYSTOPIA_RUNTIME_ERROR]" not in html_bootstrap or "[DYSTOPIA_ENGINE_READY]" not in html_bootstrap:
         return fail("web bootstrap must report engine readiness and JavaScript error locations")
