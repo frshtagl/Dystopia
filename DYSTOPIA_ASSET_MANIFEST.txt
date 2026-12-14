@@ -1,0 +1,1985 @@
+====================================================================================================
+DYSTOPIA  /  Piscine des Ormes
+MASTER ASSET & TECHNOLOGY MANIFEST  —  Android Game Adaptation Dossier
+====================================================================================================
+
+Document version : 1.0
+Prepared for     : game-planning LLM / human production team
+Mirror root      : Dystopia/web/
+Game codename    : DYSTOPIA
+Working subtitle : Piscine des Ormes (The Ormes Pool)
+Target platform  : Android phone (primary), 9:16 portrait and 16:9 landscape considered
+Source           : a single-page, procedural, first-person WebGL experience titled
+                   "Afterlight · Piscine des Ormes", captured from its public host on
+                   2026-12-13 and re-branded as DYSTOPIA for this project.
+
+READ THIS FIRST
+----------------------------------------------------------------------------------------------------
+This TXT is intentionally exhaustive. It is both (a) a complete inventory of every
+byte in the mirror and (b) a design brief that an LLM can use to produce a concrete
+Android game plan. Nothing here is decorative: every section maps to a real file,
+a real runtime system, or a real production decision.
+
+If you are an LLM asked to "devise a game plan", jump to these sections in order:
+  1. SECTION 2  — Executive summary and what is / is not in the mirror.
+  2. SECTION 5  — Per-category asset semantics (the raw material).
+  3. SECTION 6  — Runtime/code systems and how the assets are consumed.
+  4. SECTION 8  — Android technical constraints and conversion strategy.
+  5. SECTION 8.3 — Three viable production routes (wrap, port, rebuild).
+  6. SECTION 9  — Game-design seeds, loop, levels, touch controls, progression.
+  7. SECTION 12 — Decision checklist and recommended MVP scope.
+
+====================================================================================================
+SECTION 1 — PROJECT IDENTITY
+====================================================================================================
+
+Title:                 DYSTOPIA
+Subtitle / location:   Piscine des Ormes
+Genre seed:            first-person atmospheric exploration / "walking sim" with
+                       light survival and photographic collection mechanics.
+Camera:                first-person bodycam, subtle head-bob, crouch, flashlight.
+Core fantasy:         walk an abandoned municipal swimming pool at golden hour;
+                       the showers are still running; light is a resource and a map.
+Branding change:      the loader wordmark, in-game title and settings header now
+                       read DYSTOPIA. All original asset filenames are preserved.
+
+The mirror is a finished vertical slice, not a prototype. It contains:
+  • 166 files, 126.2 MiB on disk.
+  • A complete playable WebGL scene with six selectable arrival points.
+  • Baked global illumination (two independent light-field bakes).
+  • Procedural geometry/materials for every room (no .glb/.fbx meshes ship).
+  • Procedural audio (no .wav/.ogg audio ships).
+  • UI, loader, photo mode, quality tiers, touch and keyboard input.
+
+CRITICAL FACT FOR THE GAME PLAN
+  The mirror contains TEXTURES, LIGHT BAKES and CODE — but no exported 3D models.
+  All architecture and props are generated in JavaScript at runtime. A native
+  Unity/Godot/Unreal port therefore needs either (a) a mesh-export pass driven by
+  the running web scene, (b) a WebView wrapper that reuses the JS scene, or
+  (c) full procedural re-implementation from this manifest + screenshots.
+
+====================================================================================================
+SECTION 2 — EXECUTIVE SUMMARY AND INVENTORY SHAPE
+====================================================================================================
+
+Top-level layout (relative to Dystopia/web/):
+
+  web/
+    index.html                    entry point / UI shell
+    assets/                       runtime code, CSS, splash
+    art/                          decal, print, prop and material atlases
+    surface/                      architectural PBR textures + normal maps + LUTs
+    env/yard/                     exterior/courtyard backdrops and foliage
+    iris/                          Bassin des Iris materials + cover art
+    light/                        PRIMARY baked global-illumination field
+    second/                       SECONDARY area images + its baked light field
+
+Byte budget by category:
+  art                         33.72 MiB
+  surface                     29.64 MiB
+  light                       21.87 MiB
+  iris                        15.26 MiB
+  second/lighting (bake)      13.45 MiB
+  env                          6.07 MiB
+  second                       4.10 MiB
+  assets (code)                2.11 MiB
+  root                         0.01 MiB
+
+Total files             : 166
+Total on-disk bytes     : 132,347,748 (126.22 MiB)
+Image files             : 144
+Decoded RGBA8 budget    : 1,098,661,664 bytes (1047.8 MiB) if every image
+                          were resident at full resolution. This is the single most
+                          important number for Android: it must be reduced by
+                          downscaling and/or ASTC/KTX2 compression.
+Bake .gz uncompressed   : 56,273,023 bytes (53.7 MiB)
+                          of runtime light data after decompression.
+
+Asset classes present:
+  • 113 WebP textures (albedo, normal, decal/atlas, backdrops).
+  • 1 JPEG cover image (1600x900).
+  • 2 JSON manifests (light bake registries).
+  • 7 gzip-compressed binary light fields (.bin.gz).
+  • 2 raw binary lookup tables (.bin: glaze, stipple).
+  • 11 JS modules + 1 CSS + 1 worker + 1 HTML.
+
+Not present:
+  • 3D mesh files (no glTF/GLB/FBX/OBJ/USDZ).
+  • Audio files (audio is synthesized at runtime).
+  • Skeleton/animation clips.
+  • Fonts (system/vector/CSS only).
+  • Video.
+
+====================================================================================================
+SECTION 3 — HOW TO RUN THE MIRROR (REFERENCE BUILD)
+====================================================================================================
+
+The scene must be served over HTTP from the folder root because the JS requests
+absolute paths such as /art/..., /surface/..., /light/... . Opening index.html
+via file:// will not work.
+
+  cd Dystopia/web
+  python3 -m http.server 8000
+  # open http://localhost:8000/ on desktop, or http://<lan-ip>:8000 on a phone
+
+Useful URL parameters found in the bootstrap:
+  ?start=iris|filters|basin2|splash|gallery2   choose arrival point
+  ?qa                                           enable QA/debug affordances
+  ?clean                                        hide UI chrome / clean capture
+  ?auto                                         auto-start without pressing Explore
+
+Touch: drag to look, on-screen movement logic is enabled when pointer is coarse.
+Desktop: WASD walk, mouse look, Shift hurry, C crouch, F flashlight, G bounced
+light, Esc pause. The settings panel exposes exposure, lens, motion, quality,
+still-photo JPEG export, sharpness, flashlight, bounced light, light shafts,
+reflections, sound and HDR output.
+
+====================================================================================================
+SECTION 4 — COMPLETE FILE TREE (EVERY FILE)
+====================================================================================================
+
+Sizes are bytes on disk. This is the canonical tree; Section 7 repeats it as a
+flat inventory with hashes and dimensions.
+
+web/
+├── art/
+│   ├── annex-atelier.webp  [657,506 B]
+│   ├── annex-letters.webp  [49,798 B]
+│   ├── annex-papers.webp  [658,172 B]
+│   ├── annex-surfaces.webp  [579,400 B]
+│   ├── breach-clay-n.webp  [264,038 B]
+│   ├── breach-clay.webp  [263,358 B]
+│   ├── courtyard-contact.webp  [1,424 B]
+│   ├── courtyard-n.webp  [262,008 B]
+│   ├── courtyard.webp  [579,620 B]
+│   ├── ephemera.webp  [776,684 B]
+│   ├── filtration.webp  [775,816 B]
+│   ├── gallery-argentique.webp  [364,560 B]
+│   ├── gallery-bois-n.webp  [324,238 B]
+│   ├── gallery-bois.webp  [895,046 B]
+│   ├── gallery-faience-n.webp  [342,416 B]
+│   ├── gallery-faience.webp  [889,016 B]
+│   ├── gallery-lin-n.webp  [155,578 B]
+│   ├── gallery-lin.webp  [906,060 B]
+│   ├── gallery-numeros.webp  [109,464 B]
+│   ├── graf-enamel.webp  [1,877,784 B]
+│   ├── graf-foyer.webp  [983,590 B]
+│   ├── graf-pieces.webp  [2,253,568 B]
+│   ├── graf-scraps.webp  [1,685,752 B]
+│   ├── graf-sprays.webp  [2,606,870 B]
+│   ├── infirmary-fieldbook.webp  [764,722 B]
+│   ├── infirmary-forms.webp  [95,386 B]
+│   ├── litter-doors.webp  [500,772 B]
+│   ├── litter-grit.webp  [569,826 B]
+│   ├── litter-leaves.webp  [637,090 B]
+│   ├── litter-mud.webp  [738,488 B]
+│   ├── litter-packaging.webp  [340,586 B]
+│   ├── litter-papers.webp  [517,310 B]
+│   ├── litter-rags.webp  [527,862 B]
+│   ├── litter-squalor.webp  [484,988 B]
+│   ├── litter-sweepings.webp  [522,946 B]
+│   ├── locker-enamel-n.webp  [100,074 B]
+│   ├── locker-enamel.webp  [201,652 B]
+│   ├── locker-ink.webp  [78,848 B]
+│   ├── poolprops-numerals-n.webp  [753,898 B]
+│   ├── poolprops-numerals.webp  [1,025,468 B]
+│   ├── poolprops-rust-n.webp  [757,274 B]
+│   ├── poolprops-rust.webp  [987,538 B]
+│   ├── poolprops-surfaces-n.webp  [587,072 B]
+│   ├── poolprops-surfaces.webp  [904,824 B]
+│   ├── poolprops-tickets.webp  [325,902 B]
+│   ├── roof-glass.webp  [578,906 B]
+│   ├── roof-weather.webp  [485,026 B]
+│   ├── services.webp  [783,186 B]
+│   ├── showers-heron-n.webp  [371,770 B]
+│   ├── showers-heron.webp  [952,664 B]
+│   ├── showers-plate.webp  [292,734 B]
+│   ├── souvenir-rug.webp  [855,748 B]
+│   ├── upholstery-n.webp  [576,776 B]
+│   └── upholstery.webp  [778,124 B]
+├── assets/
+│   ├── acoustics-C9QIldX4.js  [63,163 B]
+│   ├── debris-B8AB8Ast.js  [244,277 B]
+│   ├── engine-CEso3FrM.js  [351,393 B]
+│   ├── geometry-BBNZXyrf.js  [208,099 B]
+│   ├── index-DTApfuKV.js  [254,113 B]
+│   ├── index-zLJ3C2Ft.css  [6,194 B]
+│   ├── iris-MHN2Q0_A.js  [113,922 B]
+│   ├── opening-D3ja6csw.webp  [72,562 B]
+│   ├── pool-DNbJjOFX.js  [408,597 B]
+│   ├── scree.worker-0HoopEZn.js  [4,386 B]
+│   ├── teaching-eHA2CYsn.js  [251,707 B]
+│   ├── textiles-C-hr_vtY.js  [19,106 B]
+│   └── wing-BO8XVcsT.js  [210,832 B]
+├── env/
+│   └── yard/
+│       ├── bains.webp  [455,888 B]
+│       ├── bark-n.webp  [219,070 B]
+│       ├── bark.webp  [296,292 B]
+│       ├── fourgon-n.webp  [194,434 B]
+│       ├── fourgon.webp  [511,956 B]
+│       ├── ivy.webp  [260,226 B]
+│       ├── leaves.webp  [1,345,812 B]
+│       ├── margins.webp  [636,876 B]
+│       ├── mill.webp  [538,512 B]
+│       ├── notices.webp  [487,642 B]
+│       ├── paving.webp  [577,984 B]
+│       ├── roofs.webp  [406,796 B]
+│       ├── rue.webp  [430,850 B]
+│       └── shade.webp  [2,262 B]
+├── iris/
+│   ├── afterlight.jpg  [873,005 B]
+│   ├── basin-frieze-n.webp  [312,052 B]
+│   ├── basin-frieze.webp  [310,074 B]
+│   ├── basin-heron-n.webp  [708,532 B]
+│   ├── basin-heron.webp  [3,813,954 B]
+│   ├── court-intarsia-n.webp  [332,646 B]
+│   ├── court-intarsia.webp  [975,296 B]
+│   ├── iris.webp  [7,476,552 B]
+│   └── link-enamel.webp  [1,196,262 B]
+├── light/
+│   ├── charts.json  [123,680 B]
+│   ├── contact.bin.gz  [1,161,736 B]
+│   ├── garden.bin.gz  [7,654,847 B]
+│   ├── irradiance.webp  [4,089,542 B]
+│   ├── specular.webp  [2,152,372 B]
+│   └── volume.bin.gz  [7,752,548 B]
+├── second/
+│   ├── lighting/
+│   │   ├── angular.bin.gz  [6,195,036 B]
+│   │   ├── contacts.bin.gz  [2,817,155 B]
+│   │   ├── data.json  [594 B]
+│   │   ├── indirect.webp  [1,370,038 B]
+│   │   └── specular.webp  [3,716,508 B]
+│   ├── approach-clock.webp  [22,238 B]
+│   ├── approach-mural.webp  [71,042 B]
+│   ├── approach-print.webp  [508,648 B]
+│   ├── gardens-beds.webp  [571,988 B]
+│   ├── gardens-grass.webp  [631,878 B]
+│   ├── gardens-laurel.webp  [344,752 B]
+│   ├── gardens-print.webp  [324,170 B]
+│   ├── hall-print.webp  [431,388 B]
+│   ├── link.webp  [504,710 B]
+│   ├── plates.webp  [219,892 B]
+│   ├── play-fresco.webp  [178,472 B]
+│   ├── play-signs.webp  [115,176 B]
+│   └── toys.webp  [369,978 B]
+├── surface/
+│   ├── brick-n.webp  [892,214 B]
+│   ├── brick.webp  [787,278 B]
+│   ├── castEnamel-n.webp  [481,866 B]
+│   ├── castEnamel.webp  [477,162 B]
+│   ├── ceiling-n.webp  [651,744 B]
+│   ├── ceiling.webp  [597,692 B]
+│   ├── concrete-n.webp  [714,974 B]
+│   ├── concrete.webp  [573,774 B]
+│   ├── damaged-n.webp  [693,068 B]
+│   ├── damaged.webp  [633,226 B]
+│   ├── deck-n.webp  [638,752 B]
+│   ├── deck.webp  [595,418 B]
+│   ├── dirt-n.webp  [768,160 B]
+│   ├── dirt.webp  [719,054 B]
+│   ├── fabric-n.webp  [157,218 B]
+│   ├── fabric.webp  [171,024 B]
+│   ├── floor-n.webp  [808,318 B]
+│   ├── floor.webp  [595,378 B]
+│   ├── glass.webp  [439,344 B]
+│   ├── glassbreak.webp  [333,430 B]
+│   ├── glaze.bin  [65,536 B]
+│   ├── hardware-n.webp  [346,412 B]
+│   ├── iron-n.webp  [169,174 B]
+│   ├── iron.webp  [152,122 B]
+│   ├── ivory-n.webp  [316,970 B]
+│   ├── ivory.webp  [304,504 B]
+│   ├── kraft-n.webp  [448,060 B]
+│   ├── kraft.webp  [598,950 B]
+│   ├── lagoon-n.webp  [302,316 B]
+│   ├── lagoon.webp  [302,536 B]
+│   ├── mosaic.webp  [1,051,596 B]
+│   ├── paint-n.webp  [788,874 B]
+│   ├── paint.webp  [511,788 B]
+│   ├── paper-n.webp  [101,916 B]
+│   ├── paper.webp  [104,608 B]
+│   ├── plaster-n.webp  [889,528 B]
+│   ├── plaster.webp  [607,258 B]
+│   ├── polyfilm-n.webp  [438,072 B]
+│   ├── polyfilm.webp  [185,902 B]
+│   ├── rust-n.webp  [167,360 B]
+│   ├── rust.webp  [166,226 B]
+│   ├── screed-n.webp  [754,176 B]
+│   ├── screed.webp  [725,470 B]
+│   ├── stipple.bin  [131,072 B]
+│   ├── tile-n.webp  [757,720 B]
+│   ├── tile.webp  [561,266 B]
+│   ├── traces.webp  [1,156,112 B]
+│   ├── weather-n.webp  [2,800,760 B]
+│   ├── weather.webp  [3,117,724 B]
+│   ├── wood-n.webp  [657,042 B]
+│   └── wood.webp  [671,850 B]
+└── index.html  [6,816 B]
+
+====================================================================================================
+SECTION 5 — PER-CATEGORY ASSET SEMANTICS (DETAILED)
+====================================================================================================
+
+This section explains what each family is for, how the runtime uses it, and how a
+game designer should think about reusing or replacing it. Dimensions are in
+Section 7. Atlas dimensions matter: several images are multi-material atlases
+addressed by UV sub-rects, not standalone seamless textures.
+
+5.1  art/ — PROP, DECAL AND MATERIAL ATLASES
+----------------------------------------------------------------------------------------------------
+These are the storytelling layer. They are alpha-tested quads, decals, wall
+prints and prop skins. Most are not tiling textures; they are atlases whose UV
+rectangles are hard-coded in the room chunks. If you rebuild natively, either
+re-import the atlas as a sprite sheet with the same regions, or slice it into
+individual sprites.
+
+  ANNEX / RECEPTION
+    art/annex-atelier.webp      1774x887   atelier wall surface / workbench backdrop
+    art/annex-letters.webp      1024x1024  letters & inscriptions atlas (alpha cut-out)
+    art/annex-papers.webp       1774x887   stacked papers / notice surface
+    art/annex-surfaces.webp     1254x1254  enamel + mirror + steel surface atlas
+    art/graf-foyer.webp         1584x1376  foyer print atlas: receipts, emails, posters
+    art/poolprops-tickets.webp  1024x1024  ticket / label paper atlas
+
+  FILTRATION / SERVICES / SHOWERS
+    art/filtration.webp         1536x1192  filtration vessel/plate labels + rust
+    art/services.webp           2048x1024  municipal services signage/print
+    art/showers-heron.webp      1774x887   heron mural (base colour)
+    art/showers-heron-n.webp    1774x887   heron mural normal map
+    art/showers-plate.webp      1536x1024  enamel shower plate / instruction sign
+    art/locker-enamel.webp      1152x768   painted locker steel
+    art/locker-enamel-n.webp    768x512    locker normal map
+    art/locker-ink.webp         768x512    ink/marker markings for lockers
+
+  GALLERY (GALERIE VITRÉE)
+    art/gallery-faience.webp    1774x887   glazed tile atlas; 4 named UV regions
+                                           (zigzag, wave, sun, fret)
+    art/gallery-faience-n.webp  1774x887   matching normal map
+    art/gallery-bois.webp       1254x1254  wood floor atlas; regions sage, cream,
+                                           teal, grey
+    art/gallery-bois-n.webp     1254x1254  matching normal map
+    art/gallery-lin.webp        1254x1254  linoleum atlas; plaid, terry, ticking,
+                                           quilt
+    art/gallery-lin-n.webp      1254x1254  matching normal map
+    art/gallery-argentique.webp 1774x887   vintage photographic print (no normal)
+    art/gallery-numeros.webp    1024x640   painted door/room numbers
+    art/roof-glass.webp         1280x1280  skylight glass
+    art/roof-weather.webp       1088x1088  weathered roof / lead sheet
+
+  GRAFFITI (LARGE ATLASES)
+    art/graf-pieces.webp        1920x3200  large "pieces" graffiti atlas
+    art/graf-scraps.webp        2048x2048  scraps / small tags atlas
+    art/graf-sprays.webp        2048x3104  spray atlas: leak, runs, scar, lime
+    art/graf-enamel.webp        2048x2432  enamel-panel graffiti atlas
+    art/graf-foyer.webp         1584x1376  foyer-specific prints (also above)
+
+  INFIRMARY / EPHEMERA / UPHOLSTERY
+    art/infirmary-fieldbook.webp 1254x1254 field notebook cover/paper
+    art/infirmary-forms.webp     512x512    medical form sheet
+    art/ephemera.webp            1254x1254  printed ephemera atlas (posters/forms)
+    art/upholstery.webp          1254x1254  fabric base colour
+    art/upholstery-n.webp        1254x1254  fabric normal map
+    art/souvenir-rug.webp        1024x1536  woven souvenir rug
+
+  LITTER / DEBRIS DECALS (TOP-DOWN)
+    art/litter-doors.webp        1254x1254  door/panel debris decal
+    art/litter-grit.webp         1254x1254  grit/sand scatter decal
+    art/litter-leaves.webp       1254x1254  wet leaves decal
+    art/litter-mud.webp          1286x1223  mud smear decal
+    art/litter-packaging.webp    1254x1254  wrappers/cups decal
+    art/litter-papers.webp       1254x1254  newspaper/paper scatter decal
+    art/litter-rags.webp         1254x1254  rags/textile scatter decal
+    art/litter-squalor.webp      1254x1254  grime/squalor overlay decal
+    art/litter-sweepings.webp    1254x1254  sweepings/dust pile decal
+
+  POOL PROPS / CLAY
+    art/poolprops-rust.webp      1254x1254  rusted painted-metal atlas
+    art/poolprops-rust-n.webp    1254x1254  its normal map
+    art/poolprops-surfaces.webp  1254x1254  painted pool-furniture atlas
+    art/poolprops-surfaces-n.webp1254x1254  its normal map
+    art/poolprops-numerals.webp  1254x1254  stencilled numerals atlas
+    art/poolprops-numerals-n.webp1254x1254  its normal map
+    art/breach-clay.webp         768x768    broken kiln clay/terracotta
+    art/breach-clay-n.webp       768x768    clay normal map
+
+  COURTYARD
+    art/courtyard.webp           1536x1200  courtyard wall/ground surface
+    art/courtyard-n.webp         1024x800   courtyard normal map
+    art/courtyard-contact.webp   96x96      tiny contact shadow decal
+
+
+5.2  surface/ — ARCHITECTURAL PBR LIBRARY
+----------------------------------------------------------------------------------------------------
+Base-colour and normal pairs used across walls, floors, ceilings and props. The
+runtime tints materials procedurally, so the same texture can appear as several
+in-world materials. This is the highest-value library for a native rebuild.
+
+  PAIRS (base + -n normal map):
+    brick        1254x1254   exposed brick, red/brown
+    castEnamel   1152x1152   cast/enamelled metal panels
+    ceiling      1135x1135   stained ceiling boards/plaster
+    concrete     1135x1135   poured concrete
+    damaged      1135x1135   cracked/damaged plaster
+    deck         1135x1135   pool deck screed
+    dirt         1135x1135   dirt/soil
+    floor        1135x1135   generic interior floor
+    iron         546x546     wrought/painted iron
+    ivory        1135x1135   ivory/cream painted plaster
+    kraft        1152x1152   kraft paper/card
+    lagoon       1135x1135   green-blue lagoon/basin interior
+    paint        1135x1135   painted plaster
+    paper        546x546     paper/card
+    plaster      1135x1135   bare plaster
+    polyfilm     1152x1152   plastic sheet / polyfilm
+    rust         546x546     rusted metal
+    screed       1135x1135   cement screed
+    tile         1254x1254   square wall/floor tile
+    wood         1135x1135   wood planks
+
+  SINGLES / SPECIAL:
+    fabric       546x546     woven fabric base
+    glass        1254x1254   transparent glass pane
+    glassbreak   1254x1254   broken glass / shards
+    mosaic       1942x809    decorative mosaic band (non-square)
+    traces       1536x1536   wear/trace overlay
+    weather      1792x3584   long weather/stain sheet
+    hardware-n   1024x1024   normal-only hardware detail
+
+  BAKED LOOKUP TABLES:
+    surface/glaze.bin     65,536 B   ceramic glaze LUT
+    surface/stipple.bin  131,072 B   stipple/roughness LUT
+
+
+5.3  env/yard/ — EXTERIOR AND COURTYARD DRESSING
+----------------------------------------------------------------------------------------------------
+    env/yard/bains.webp      2172x724    long "baths" building mural backdrop
+    env/yard/rue.webp        1774x887    street facade backdrop
+    env/yard/mill.webp       1774x887    mill building backdrop
+    env/yard/bark.webp       768x768     tree bark base
+    env/yard/bark-n.webp     768x768     bark normal
+    env/yard/fourgon.webp    1254x1254   parked van/fourgon skin
+    env/yard/fourgon-n.webp  1024x1024   fourgon normal
+    env/yard/ivy.webp        1536x1024   ivy cut-out
+    env/yard/leaves.webp     1536x3072   leaf litter / canopy sheet
+    env/yard/margins.webp    1536x1024   margin/edge detail
+    env/yard/notices.webp    1536x1024   posted notices/prints
+    env/yard/paving.webp     1254x1254   exterior paving
+    env/yard/roofs.webp      1774x887    surrounding roofscape
+    env/yard/shade.webp      128x128     soft shadow blob
+
+These are used to fake a much larger world beyond the playable pool. The three
+wide backdrops (bains/rue/mill) are effectively painted mattes: cheap, high
+impact, ideal for mobile. Recipe: billboard planes + fog + shade blobs + ivy
+cards, not real exterior geometry.
+
+
+5.4  iris/ — THE BASSIN DES IRIS (SIGNATURE ROOM)
+----------------------------------------------------------------------------------------------------
+    iris/iris.webp             4096x4096  master stained-glass / coloured-light atlas
+    iris/court-intarsia.webp   2048x1664  marble inlay base
+    iris/court-intarsia-n.webp 2048x1664  marble inlay normal
+    iris/basin-frieze.webp     2080x640   ceramic frieze base
+    iris/basin-frieze-n.webp   2080x640   ceramic frieze normal
+    iris/basin-heron.webp      2560x3584  large ceramic heron relief base
+    iris/basin-heron-n.webp    1280x1792  heron normal
+    iris/link-enamel.webp      2560x2048  enamel link panels
+    iris/afterlight.jpg        1600x900   cover/social art (rename optional)
+
+This room is the visual climax: a 4K stained-glass iris casts coloured light over
+marble columns and water. In the web build the colour is partly baked into the
+light field; for mobile, prefer keeping iris.webp at 2048² or 1024² (or ASTC) and
+re-baking a cheaper coloured-light solution rather than shipping the 4K original
+to low-tier devices.
+
+
+5.5  light/ — PRIMARY BAKED GLOBAL ILLUMINATION
+----------------------------------------------------------------------------------------------------
+This is not a cubemap. It is a charted, lightmapped radiance system: a JSON
+registry plus atlas images plus gzipped volumes, sampled by world-space charts.
+
+  light/charts.json
+    width 4096, height 1140, samples 768, bounces 5, format 2
+    inputs hash: cce93dcd13e6f3c21b876bd3c921c0eeab05b86b6bafaf33bfd0e911c49de964
+    2054 chart records: [worldRectString, [atlasX, atlasY, w, h]]
+    5 file hashes for integrity: irradiance.webp, volume.bin.gz,
+    garden.bin.gz, specular.webp, contact.bin.gz
+
+  light/irradiance.webp   4096x2280  bounced/indirect colour atlas
+  light/specular.webp     1280x1984  specular atlas
+  light/contact.bin.gz             3,275,084 B inflated
+  light/garden.bin.gz             11,010,048 B inflated
+  light/volume.bin.gz             19,863,168 B inflated
+
+Runtime path: the app fetches charts.json, selects charts visible to the camera,
+binds the right atlas rect and blends volumetric probes. The volume fields are
+decompressed with the browser DecompressionStream (gzip) into typed arrays.
+
+MOBILE CONSEQUENCE: 34 MiB+ of uncompressed volumetric data is too much for a
+low-end phone budget. Options: (1) keep only the irradiance/specular atlas and a
+coarse volume for the hero room, (2) re-bake at half resolution, (3) drop the
+volume and use a cheap analytic fog + a few reflection probes, (4) stream chunks
+per room and free as the player moves.
+
+
+5.6  second/ — SECOND AREA + ITS LIGHT BAKE
+----------------------------------------------------------------------------------------------------
+  second/approach-clock.webp    512x512      clock face
+  second/approach-mural.webp    1600x800     approach mural
+  second/approach-print.webp    2048x2048    printed artwork
+  second/gardens-beds.webp      2048x1024    garden-bed texture
+  second/gardens-grass.webp     1024x1024    grass
+  second/gardens-laurel.webp    1024x1024    laurel foliage
+  second/gardens-print.webp     2048x2048    printed garden image
+  second/hall-print.webp        2048x2048    hall print
+  second/link.webp              1024x2048    link/connector detail
+  second/plates.webp            1536x2304    plate/sign atlas
+  second/play-fresco.webp       2368x584     playground fresco strip
+  second/play-signs.webp        2048x1024    playground signage
+  second/toys.webp              2048x2048    toys/objects atlas
+
+  second/lighting/data.json
+      width 2048, height 1248, vertices 2,110,663, park 583,141,
+      points 1,880,963, hasGlass true, samples 2048, bounces 7,
+      version 8f14b9393a798646
+      files: indirect.webp, angular.bin.gz, contacts.bin.gz, specular.webp
+  second/lighting/indirect.webp    2048x1248
+  second/lighting/specular.webp    1280x2480
+  second/lighting/angular.bin.gz   17,681,496 B inflated
+  second/lighting/contacts.bin.gz   4,443,227 B inflated
+
+The second area appears to be the teaching/garden extension of the map. It is a
+compact second level with its own bake. For scope control on Android, this is the
+natural "Act 2" or a post-launch chapter.
+
+
+5.7  assets/ — RUNTIME CODE, STYLES, SPLASH
+----------------------------------------------------------------------------------------------------
+See Section 6 for behaviour. Sizes and hashes are in Section 7.
+
+  assets/index.html (root index.html)  entry + full UI DOM
+  assets/index-zLJ3C2Ft.css            loader/HUD/panel styling
+  assets/index-DTApfuKV.js             orchestrator (~254 KB)
+  assets/engine-CEso3FrM.js            render engine (~351 KB)
+  assets/geometry-BBNZXyrf.js          geometry/math core (~208 KB)
+  assets/pool-DNbJjOFX.js              pool hall chunk (~409 KB)
+  assets/wing-BO8XVcsT.js              wing/annex/gallery chunk (~211 KB)
+  assets/iris-MHN2Q0_A.js              Iris room chunk (~114 KB)
+  assets/teaching-eHA2CYsn.js          teaching area chunk (~252 KB)
+  assets/debris-B8AB8Ast.js            debris/props/yard system (~244 KB)
+  assets/textiles-C-hr_vtY.js          baked cloth vertex data (~19 KB)
+  assets/acoustics-C9QIldX4.js         procedural audio (~63 KB)
+  assets/scree.worker-0HoopEZn.js      worker for screen-space processing (~4 KB)
+  assets/opening-D3ja6csw.webp         loading splash 768x432
+
+====================================================================================================
+SECTION 6 — CODE / RUNTIME SYSTEM DEEP DIVE
+====================================================================================================
+
+6.1 Module graph (actual import edges found in the minified sources)
+----------------------------------------------------------------------------------------------------
+  assets/acoustics-C9QIldX4.js
+      (no local imports)
+  assets/debris-B8AB8Ast.js
+      -> geometry-BBNZXyrf.js
+      -> pool-DNbJjOFX.js
+      -> wing-BO8XVcsT.js
+  assets/engine-CEso3FrM.js
+      -> geometry-BBNZXyrf.js
+  assets/geometry-BBNZXyrf.js
+      (no local imports)
+  assets/index-DTApfuKV.js
+      -> acoustics-C9QIldX4.js
+      -> debris-B8AB8Ast.js
+      -> engine-CEso3FrM.js
+      -> geometry-BBNZXyrf.js
+      -> iris-MHN2Q0_A.js
+      -> pool-DNbJjOFX.js
+      -> teaching-eHA2CYsn.js
+      -> wing-BO8XVcsT.js
+  assets/iris-MHN2Q0_A.js
+      -> geometry-BBNZXyrf.js
+      -> teaching-eHA2CYsn.js
+  assets/pool-DNbJjOFX.js
+      -> engine-CEso3FrM.js
+      -> geometry-BBNZXyrf.js
+      -> textiles-C-hr_vtY.js
+  assets/scree.worker-0HoopEZn.js
+      (no local imports)
+  assets/teaching-eHA2CYsn.js
+      -> acoustics-C9QIldX4.js
+      -> engine-CEso3FrM.js
+      -> geometry-BBNZXyrf.js
+      -> pool-DNbJjOFX.js
+  assets/textiles-C-hr_vtY.js
+      (no local imports)
+  assets/wing-BO8XVcsT.js
+      -> engine-CEso3FrM.js
+      -> geometry-BBNZXyrf.js
+      -> pool-DNbJjOFX.js
+
+Observations:
+  • index-DTApfuKV.js is the root; it imports every room chunk.
+  • pool, wing, iris, teaching and debris all depend on geometry + engine + pool
+    helper exports; debris and pool share low-level material kits.
+  • The worker is loaded separately by the renderer for screen-space work.
+  • Room chunks are route-split by Vite: the browser only pays for them when the
+    scene requests them, which is why the loader is progressive.
+
+6.2 Boot and loading sequence
+----------------------------------------------------------------------------------------------------
+  1. index.html paints the DOM, CSS loads opening-D3ja6csw.webp as the blurred
+     loader background, and the module bundle starts.
+  2. index-DTApfuKV.js parses URL params (start, qa, clean, auto) and shows the
+     intro menu with the arrival dropdown.
+  3. On Explore, the app builds the renderer and requests the light registry
+     (light/charts.json and/or second/lighting/data.json).
+  4. It validates manifest hashes, decompresses .bin.gz fields, uploads WebP
+     atlases to GPU, then builds the selected room chunk.
+  5. Room chunks instantiate procedural geometry and assign materials; the atlas
+     UV regions are hard-coded in each chunk.
+  6. When the loader reports "Ready", the intro fades, pointer lock / touch
+     look activates, and the audio graph resumes on first gesture.
+
+6.3 Renderer / visual systems
+----------------------------------------------------------------------------------------------------
+  • WebGL2 (Three.js r185-derived engine bundle).
+  • Physically based materials (roughness, metalness, normal, bump, alphaTest).
+  • Baked GI from chart atlases + volume probes; optional bounced light (G).
+  • Light shafts (air/fog), screen-space reflections and a post chain; each can
+    be toggled from the settings panel for performance.
+  • Bodycam look: exposure control in EV, lens slider, movement/bob slider,
+    sharpness slider, optional HDR output when the display supports it.
+  • Quality presets: Performance / Balanced / Native / Ultra, plus internal
+    resolution scaling. "Save still" writes a HUD-free JPEG at current size.
+  • Hidden #edr canvas is an offscreen buffer for the screen-space/EDR pass.
+  • scree.worker builds histograms/denoise data off the main thread.
+
+6.4 Movement, camera and interaction
+----------------------------------------------------------------------------------------------------
+  • First-person walk, mouse/gyro-style look, WASD + arrows, Shift hurry,
+    C crouch, F flashlight, G bounced light, Esc pause.
+  • Touch: drag to look; the build switches to a coarse-pointer mode and sets
+    touch-action on the canvas. A production Android build should add explicit
+    virtual sticks / look pad / action buttons.
+  • Arrival select: Piscine des Ormes, Filtration, Bassin n° 2, Pataugeoire,
+    Galerie vitrée, Bassin des Iris. Treat these as fast-travel checkpoints.
+  • Photo mode is built in: exposure/lens/sharpness plus JPEG export. This is a
+    ready-made collectible mechanic ("evidence photographs").
+
+6.5 Audio system (procedural)
+----------------------------------------------------------------------------------------------------
+  • acoustics chunk defines reverb zones from floor-plan segments, doors and
+    openings, with HRTF-like binaural panning fields (positionX/Y/Z).
+  • Footsteps, water drips, showers, pipe/room tone are synthesized; scene time
+    drives drip scheduling. No audio files exist to port.
+  • Android port: either reuse the Web Audio graph inside a WebView, or
+    reimplement with FMOD/Wwise/Unity Audio and re-author the same cues.
+
+6.6 Persistent state
+----------------------------------------------------------------------------------------------------
+  • The web build keeps settings in memory and URL params; there is no account,
+    save file or backend. Everything needed for a game loop must be added.
+
+====================================================================================================
+SECTION 7 — MASTER FILE INVENTORY (PATH, BYTES, DIMENSIONS, SHA-256, ROLE)
+====================================================================================================
+
+Format:
+  <path>
+    bytes     : <n>
+    dimensions: <WxH or gz size or raw size>
+    sha256    : <hex>
+    class     : <asset class>
+    role      : <what it is / how to use it>
+
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: .
+----------------------------------------------------------------------------------------------------
+index.html
+    bytes     : 6,816
+    dimensions: -
+    sha256    : 337625457a26b234113e21cce0aa3860a27d67b46c905ed7eb3839314dd80b8b
+    class     : BOOT / UI SHELL
+    role      : The single HTML entry point. Declares canvas #world, hidden #edr buffer, loader, intro menu, camera/light settings panel, pause/photo HUD, toast area. Loads the ES-module bundle and stylesheet. Branding has been renamed to DYSTOPIA for this project.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: art
+----------------------------------------------------------------------------------------------------
+art/annex-atelier.webp
+    bytes     : 657,506
+    dimensions: 1774x887
+    sha256    : a77741fb3882aa46a3c6df0394716deeafbd90fd9c86a52e77239ee7656de747
+    class     : ATLAS - ANNEX / RECEPTION
+    role      : Surface or print atlas for the reception/annex area (enamel, mirror, paper, letters).
+art/annex-letters.webp
+    bytes     : 49,798
+    dimensions: 1024x1024
+    sha256    : aa50b7d3329f5c1c0005522f192269833b43b91377ff067ff5352cf5913a6817
+    class     : ATLAS - ANNEX / RECEPTION
+    role      : Surface or print atlas for the reception/annex area (enamel, mirror, paper, letters).
+art/annex-papers.webp
+    bytes     : 658,172
+    dimensions: 1774x887
+    sha256    : 81f24bc3677b1ad51e5fbc5ecb32989b54d5402f565669be30bf119b7cde4f48
+    class     : ATLAS - ANNEX / RECEPTION
+    role      : Surface or print atlas for the reception/annex area (enamel, mirror, paper, letters).
+art/annex-surfaces.webp
+    bytes     : 579,400
+    dimensions: 1254x1254
+    sha256    : 82e7aa183c81a5c5016b60ee5b079a68df135dafa1d3ad6e6bc8a323d644e57c
+    class     : ATLAS - ANNEX / RECEPTION
+    role      : Surface or print atlas for the reception/annex area (enamel, mirror, paper, letters).
+art/breach-clay-n.webp
+    bytes     : 264,038
+    dimensions: 768x768
+    sha256    : 64712d863c8a86142cc42f0750ae3aed1598443a556adc58b09f9963ba58ae9a
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/breach-clay.webp
+    bytes     : 263,358
+    dimensions: 768x768
+    sha256    : 8dac41eac01546ab57e7ade15fc7a55f2700e36e3ae6e5a23604086fc82f02db
+    class     : MATERIAL - KILN CLAY
+    role      : Broken clay/terracotta material (base or normal) used on rubble props.
+art/courtyard-contact.webp
+    bytes     : 1,424
+    dimensions: 96x96
+    sha256    : 79595e37fbcb7ebf145451fc6846c2efc781d4b4b3d2e690fed4ae2f2d10aea1
+    class     : MATERIAL - COURTYARD
+    role      : Courtyard paving/mural surface, its normal map, or a small contact decal.
+art/courtyard-n.webp
+    bytes     : 262,008
+    dimensions: 1024x800
+    sha256    : 3c9789a5434aae772ca4495e5d410ed44ac5bb7b9ae5a76cb1fa6089a1ff7ae8
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/courtyard.webp
+    bytes     : 579,620
+    dimensions: 1536x1200
+    sha256    : ce61eda9c1c038c9bec7ee044891ba3dc83380cdc1011f9bf7dd8f14ae42b321
+    class     : MATERIAL - COURTYARD
+    role      : Courtyard paving/mural surface, its normal map, or a small contact decal.
+art/ephemera.webp
+    bytes     : 776,684
+    dimensions: 1254x1254
+    sha256    : becc69fa30e1cd29e60e816bf72c54a753c9066d3b6c073c1ffa8f3f37720ffd
+    class     : ATLAS - PRINTED EPHEMERA
+    role      : Atlas of printed matter (posters, forms, tickets) for flat props.
+art/filtration.webp
+    bytes     : 775,816
+    dimensions: 1536x1192
+    sha256    : de6463c041f7dfe0f2c9834ffa1078022edb0e17fae0d2371cb2d6b102a38a41
+    class     : MATERIAL - FILTRATION ROOM
+    role      : Painted/rusted filtration equipment surface with labels.
+art/gallery-argentique.webp
+    bytes     : 364,560
+    dimensions: 1774x887
+    sha256    : e2062c34d14df148531d71dbee3dea56c51a8b267f4566d17d4c787a77746266
+    class     : ATLAS - GALLERY MATERIAL
+    role      : Base-colour atlas sampled in named UV sub-rects by the procedural gallery kit (tiles, wood, linoleum, photos, numbers).
+art/gallery-bois-n.webp
+    bytes     : 324,238
+    dimensions: 1254x1254
+    sha256    : bd20220513bd8f5fcb90fcdd4e1b5036f8f09e9cf46dd8c44b5f46f72df92fe3
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/gallery-bois.webp
+    bytes     : 895,046
+    dimensions: 1254x1254
+    sha256    : 864c786f7718b1b88c2f16f22140211de892db93b7b2ca2b909a04adf62ff556
+    class     : ATLAS - GALLERY MATERIAL
+    role      : Base-colour atlas sampled in named UV sub-rects by the procedural gallery kit (tiles, wood, linoleum, photos, numbers).
+art/gallery-faience-n.webp
+    bytes     : 342,416
+    dimensions: 1774x887
+    sha256    : 3fcbda35bd21700b0599e777949fbb9a12d454074a76cac316e35d95dc7af53c
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/gallery-faience.webp
+    bytes     : 889,016
+    dimensions: 1774x887
+    sha256    : 08dd3a719190a153a58bed84694552fefbb1259b2f17820d71b233e94eaadb52
+    class     : ATLAS - GALLERY MATERIAL
+    role      : Base-colour atlas sampled in named UV sub-rects by the procedural gallery kit (tiles, wood, linoleum, photos, numbers).
+art/gallery-lin-n.webp
+    bytes     : 155,578
+    dimensions: 1254x1254
+    sha256    : 622ddc42f4142cb5a66de06d7325a124fc669cac0eab30889c4ca960091d6b12
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/gallery-lin.webp
+    bytes     : 906,060
+    dimensions: 1254x1254
+    sha256    : 2c094702c42314e9b6acd07ae2ffd61e029e0ca2b2903a0464ed6e526c21c2c9
+    class     : ATLAS - GALLERY MATERIAL
+    role      : Base-colour atlas sampled in named UV sub-rects by the procedural gallery kit (tiles, wood, linoleum, photos, numbers).
+art/gallery-numeros.webp
+    bytes     : 109,464
+    dimensions: 1024x640
+    sha256    : 22de9989625605eafd8e6751d8a65d2e46a49e8a4dbcfffc7ca9b3ccbb3f67de
+    class     : ATLAS - GALLERY MATERIAL
+    role      : Base-colour atlas sampled in named UV sub-rects by the procedural gallery kit (tiles, wood, linoleum, photos, numbers).
+art/graf-enamel.webp
+    bytes     : 1,877,784
+    dimensions: 2048x2432
+    sha256    : cebfa3676bc79d65d88d20add3a89c105fbb973f0de50a451438b031e6d6653d
+    class     : ATLAS - GRAFFITI / PRINT
+    role      : Large decal atlas of graffiti, posters, receipts, tags or sprayed marks, applied to walls and props as alpha-tested quads.
+art/graf-foyer.webp
+    bytes     : 983,590
+    dimensions: 1584x1376
+    sha256    : fa3e3e8745287487c6cddbd0990d778befcd587f244bea926061106ce4de2e4d
+    class     : ATLAS - GRAFFITI / PRINT
+    role      : Large decal atlas of graffiti, posters, receipts, tags or sprayed marks, applied to walls and props as alpha-tested quads.
+art/graf-pieces.webp
+    bytes     : 2,253,568
+    dimensions: 1920x3200
+    sha256    : f98d614760580f9c24f8d28647bdb19026a11dad988adff72b9ff3443c244cd6
+    class     : ATLAS - GRAFFITI / PRINT
+    role      : Large decal atlas of graffiti, posters, receipts, tags or sprayed marks, applied to walls and props as alpha-tested quads.
+art/graf-scraps.webp
+    bytes     : 1,685,752
+    dimensions: 2048x2048
+    sha256    : 33ab43b686e2b0d2a50dac154be922288540d5babb88a06792d73397769c18b7
+    class     : ATLAS - GRAFFITI / PRINT
+    role      : Large decal atlas of graffiti, posters, receipts, tags or sprayed marks, applied to walls and props as alpha-tested quads.
+art/graf-sprays.webp
+    bytes     : 2,606,870
+    dimensions: 2048x3104
+    sha256    : f931c7dc69d4c3d54ee35212a2aaf4b532af33c3e9618023268fdcfe505299e1
+    class     : ATLAS - GRAFFITI / PRINT
+    role      : Large decal atlas of graffiti, posters, receipts, tags or sprayed marks, applied to walls and props as alpha-tested quads.
+art/infirmary-fieldbook.webp
+    bytes     : 764,722
+    dimensions: 1254x1254
+    sha256    : ae4055af4bdbf60d6f2554acf4fc75d1a2cf3e6633aaccee2a6e61096fa6287d
+    class     : ATLAS - INFIRMARY PAPER
+    role      : Paper/form artwork for the infirmary props.
+art/infirmary-forms.webp
+    bytes     : 95,386
+    dimensions: 512x512
+    sha256    : 87795c4fbca584b81b59a95e2fab8ac5968f500932e34bb0c144636770557ff7
+    class     : ATLAS - INFIRMARY PAPER
+    role      : Paper/form artwork for the infirmary props.
+art/litter-doors.webp
+    bytes     : 500,772
+    dimensions: 1254x1254
+    sha256    : 83dc16db5045f1d62978ae419ef0a38d788ec73c71f51891d34ff87ec1907871
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-grit.webp
+    bytes     : 569,826
+    dimensions: 1254x1254
+    sha256    : 7499d518c2da768e165a8ff4588dd497bf9820a652b16866ffa7188475ab2520
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-leaves.webp
+    bytes     : 637,090
+    dimensions: 1254x1254
+    sha256    : 6a67b0573768ef50e8ce6922e4369c096bcc7a045cbe471e2f38be98e06453cc
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-mud.webp
+    bytes     : 738,488
+    dimensions: 1286x1223
+    sha256    : 449293b406cda195ed74911896f08243d2fe501d55416052f5ce27c31fb0a75e
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-packaging.webp
+    bytes     : 340,586
+    dimensions: 1254x1254
+    sha256    : dd232f2e492841336d2171c10fc2c5453c864aaff624b5b343efa68539c3668c
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-papers.webp
+    bytes     : 517,310
+    dimensions: 1254x1254
+    sha256    : e00f6c0c39d77060ebca89a4fb0ada7adf919af553f97fb1dfd46dd0a0b04b2c
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-rags.webp
+    bytes     : 527,862
+    dimensions: 1254x1254
+    sha256    : 5f88897d58e32d677deec698bde3c41b3749d86da378b5841279d44fb97421ff
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-squalor.webp
+    bytes     : 484,988
+    dimensions: 1254x1254
+    sha256    : b08874bbc57a0ecf84e3b7a675a48e7a063c1ad5e608f8e5320456af09a7abbe
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/litter-sweepings.webp
+    bytes     : 522,946
+    dimensions: 1254x1254
+    sha256    : 5881685419bccdb958092aa257dc4d5bfb8dd6a873cb5ce5a2ace20fdb4b7a6b
+    class     : ATLAS - LITTER DECAL
+    role      : Top-down decal atlas of scattered floor debris; used as alpha-tested floor decals.
+art/locker-enamel-n.webp
+    bytes     : 100,074
+    dimensions: 768x512
+    sha256    : 029ad2c786cb60cada3272159f12ed4ee79fd93a3127444e21bdb687c9ae50a9
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/locker-enamel.webp
+    bytes     : 201,652
+    dimensions: 1152x768
+    sha256    : d3a87987cb0d2e8c49a6e4d340de5bd05f35dad8a7b787ca79d3bd9a66e52803
+    class     : ATLAS - LOCKER
+    role      : Painted-steel locker surface, normal map or ink markings.
+art/locker-ink.webp
+    bytes     : 78,848
+    dimensions: 768x512
+    sha256    : 3cc1d51212c02d4e6deb44418e096e732cbfb632aa0a90c0a1d7d480fca7bc63
+    class     : ATLAS - LOCKER
+    role      : Painted-steel locker surface, normal map or ink markings.
+art/poolprops-numerals-n.webp
+    bytes     : 753,898
+    dimensions: 1254x1254
+    sha256    : 325b4b9da0044dfcfb119fa6c754ba97fc0e1faa8c952c72031af32bea0d9f84
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/poolprops-numerals.webp
+    bytes     : 1,025,468
+    dimensions: 1254x1254
+    sha256    : 1d762062cb8009a916399671da6eac5fd61cbeac050e13ff9974288825472204
+    class     : ATLAS - POOL PROPS
+    role      : Atlas for pool furniture hardware, painted metal, tickets/paper and stencilled numerals.
+art/poolprops-rust-n.webp
+    bytes     : 757,274
+    dimensions: 1254x1254
+    sha256    : 6c6432701df1dbb4782cbf3f04b2f73a7326fe6dc7a0f13da11e6674d7e13517
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/poolprops-rust.webp
+    bytes     : 987,538
+    dimensions: 1254x1254
+    sha256    : 57a972c5a93bd715d4492dc36b021ec9c45f572107244fbf6e2d9665d061e7b6
+    class     : ATLAS - POOL PROPS
+    role      : Atlas for pool furniture hardware, painted metal, tickets/paper and stencilled numerals.
+art/poolprops-surfaces-n.webp
+    bytes     : 587,072
+    dimensions: 1254x1254
+    sha256    : 491b2e17cd03d27fd2c6eefa4acd6f0b86b0c96445e8c163dd5ad35cb1ec614d
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/poolprops-surfaces.webp
+    bytes     : 904,824
+    dimensions: 1254x1254
+    sha256    : 0a27239bbf9b755204da7da2699103d774f836785ea693e3cadbb1d501eb5e4b
+    class     : ATLAS - POOL PROPS
+    role      : Atlas for pool furniture hardware, painted metal, tickets/paper and stencilled numerals.
+art/poolprops-tickets.webp
+    bytes     : 325,902
+    dimensions: 1024x1024
+    sha256    : b56019865ae013df899a1697aa7b0838036f570c295f06bc858ff6e2be5f66be
+    class     : ATLAS - POOL PROPS
+    role      : Atlas for pool furniture hardware, painted metal, tickets/paper and stencilled numerals.
+art/roof-glass.webp
+    bytes     : 578,906
+    dimensions: 1280x1280
+    sha256    : 28d19a12cb1ec62f833edf92ad259a91df1a2b6c018e8e0f86124ac63b923353
+    class     : MATERIAL - ROOF / SKYLIGHT
+    role      : Roof glass or weathered roof-surface texture.
+art/roof-weather.webp
+    bytes     : 485,026
+    dimensions: 1088x1088
+    sha256    : 5dead4d54875eb1f41cc92bdd6626c410ec3c02c0bca4ec9a61b11c0c1a99314
+    class     : MATERIAL - ROOF / SKYLIGHT
+    role      : Roof glass or weathered roof-surface texture.
+art/services.webp
+    bytes     : 783,186
+    dimensions: 2048x1024
+    sha256    : ce705330526707e76a30edf3e6d68278f0dfb3ba354116610b831a797dfced6a
+    class     : ATLAS - SERVICES SIGNAGE
+    role      : Municipal services sign/print atlas.
+art/showers-heron-n.webp
+    bytes     : 371,770
+    dimensions: 1774x887
+    sha256    : fd00f131699fde787ea7d912fcb6d437f387803fdb1888174fd97e11ccea9b35
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/showers-heron.webp
+    bytes     : 952,664
+    dimensions: 1774x887
+    sha256    : 599cc17261a02eb17116c9dae23f81a199fb5737c634e713a493db2eedfed412
+    class     : ATLAS - SHOWERS
+    role      : Glazed ceramic mural, heron relief or enamel plate for the shower room.
+art/showers-plate.webp
+    bytes     : 292,734
+    dimensions: 1536x1024
+    sha256    : 3b03eb943b2fc444d346395a2fcb427ad16716b5195880426865f9c894502fa9
+    class     : ATLAS - SHOWERS
+    role      : Glazed ceramic mural, heron relief or enamel plate for the shower room.
+art/souvenir-rug.webp
+    bytes     : 855,748
+    dimensions: 1024x1536
+    sha256    : eef50b3385d4c6a9ba1dcb04f1f8eddd8a031d10f0158eaabbd4995eedf553d5
+    class     : MATERIAL - RUG
+    role      : Woven souvenir rug texture.
+art/upholstery-n.webp
+    bytes     : 576,776
+    dimensions: 1254x1254
+    sha256    : 844054d9c9d6b05be9b124d4a5a74184b9720c0aeddea4dfd37d31e0255a812c
+    class     : MATERIAL - NORMAL MAP
+    role      : Tangent-space normal map paired with the matching base-colour art atlas; adds relief to a decal/prop surface.
+art/upholstery.webp
+    bytes     : 778,124
+    dimensions: 1254x1254
+    sha256    : 6b6301c2df49d6565ade3b626d081a572dc2b3eb06950616cabca9d217d0750d
+    class     : MATERIAL - UPHOLSTERY
+    role      : Fabric base-colour or normal map for seating and padded props.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: assets
+----------------------------------------------------------------------------------------------------
+assets/acoustics-C9QIldX4.js
+    bytes     : 63,163
+    dimensions: -
+    sha256    : b6f1bb207d495141711ff2bdc060f28780fa665ebf3bc5ff1b804c6df74d9796
+    class     : SYSTEM - ACOUSTICS
+    role      : Procedural spatial audio: room reverb zones, occlusion, footsteps, drips, water and pipe ambience synthesized with Web Audio. No audio files ship with the build.
+assets/debris-B8AB8Ast.js
+    bytes     : 244,277
+    dimensions: -
+    sha256    : fbfd4a7b760f092a2e960f3e9f37fb289a7b63360cbb53e472b0376373414c2f
+    class     : SYSTEM - DEBRIS / PROPS / YARD
+    role      : Litter, mud, debris, decals, courtyard and yard dressing, prop material library, atlas material map, procedural scatter. Provides the yard exterior and object kits.
+    imports   : geometry-BBNZXyrf.js, pool-DNbJjOFX.js, wing-BO8XVcsT.js
+assets/engine-CEso3FrM.js
+    bytes     : 351,393
+    dimensions: -
+    sha256    : 178dd6c0611022013607ff832ae33a2cbdcd56b2f1c63f3b90717dad12aafe21
+    class     : RENDER ENGINE
+    role      : Minified Three.js-derived WebGL2 engine bundle (matrices, cameras, materials, render targets, shadow/lighting, post-processing support). Core runtime dependency of every scene chunk.
+    imports   : geometry-BBNZXyrf.js
+assets/geometry-BBNZXyrf.js
+    bytes     : 208,099
+    dimensions: -
+    sha256    : c88cdeaf420e4c150b8c518ee5b4aae00247e35cd7d49f6eff4f92525b526833
+    class     : GEOMETRY / MATH CORE
+    role      : Minified geometry + math/utility library (r185 lineage; contains version string "185"). Buffers, curves, shapes, mesh builders, UV helpers, packing, color utilities.
+assets/index-DTApfuKV.js
+    bytes     : 254,113
+    dimensions: -
+    sha256    : 1effd9c73802b9c723311f583b88ea826429de41e13a674fd2f2adb9d4ed799c
+    class     : APP ORCHESTRATOR
+    role      : Application bootstrap and game loop. Owns the renderer, loading progression, quality tiers, camera/body rig, exposure, bodycam lens, movement, flashlight, bounced-light and reflection toggles, still-photo output, HDR/display probing, input (keyboard/mouse/touch), URL params (start=, qa, clean, auto). Imports the engine and every room chunk.
+    imports   : acoustics-C9QIldX4.js, debris-B8AB8Ast.js, engine-CEso3FrM.js, geometry-BBNZXyrf.js, iris-MHN2Q0_A.js, pool-DNbJjOFX.js, teaching-eHA2CYsn.js, wing-BO8XVcsT.js
+assets/index-zLJ3C2Ft.css
+    bytes     : 6,194
+    dimensions: -
+    sha256    : b2916f1a3a19dd07bddf8c0939568dbc1d457fb3fd8355b73352f9e3504fdcf0
+    class     : STYLES
+    role      : All HUD, loader, menu and settings-panel styling. Uses the opening splash image as the loader background.
+assets/iris-MHN2Q0_A.js
+    bytes     : 113,922
+    dimensions: -
+    sha256    : e1baa134b00870f3bfa36c262303eda959db1d2e7889b21f65089f52276ffbcf
+    class     : ROOM CHUNK - BASSIN DES IRIS
+    role      : Procedural stained-glass pool: marble intarsia, ceramic frieze/heron panels, enamel links, translucent iris glass. Also owns the 4096x4096 iris atlas mapping.
+    imports   : geometry-BBNZXyrf.js, teaching-eHA2CYsn.js
+assets/opening-D3ja6csw.webp
+    bytes     : 72,562
+    dimensions: 768x432
+    sha256    : 328b444606a5bc73f28a2d24c2e6890b3c38de59a325b64d37a5cc2fc2f16f8b
+    class     : SPLASH (UI)
+    role      : 768x432 loading-screen photograph, blurred by CSS and overlaid with the DYSTOPIA wordmark and progress bar.
+assets/pool-DNbJjOFX.js
+    bytes     : 408,597
+    dimensions: -
+    sha256    : b89140b198c27a46c13a8fbd23bd31d158ad714efa3d399e5d7140c0d7239b4b
+    class     : ROOM CHUNK - POOL HALL
+    role      : Procedural pool-hall scene: tiled basin, decks, columns, water shader inputs, pool props, materials and UV atlas helpers. Large chunk (~409 KB).
+    imports   : engine-CEso3FrM.js, geometry-BBNZXyrf.js, textiles-C-hr_vtY.js
+assets/scree.worker-0HoopEZn.js
+    bytes     : 4,386
+    dimensions: -
+    sha256    : c1778740a453bf99baa3ecdca442ab98fe20e0da27184e37d1b94821da7c598d
+    class     : WORKER - SCREEN-SPACE PROCESSING
+    role      : Web Worker that builds histograms/denoise data for reflection or screen-space light gathering ("scree"). Loaded as a module worker by the renderer.
+assets/teaching-eHA2CYsn.js
+    bytes     : 251,707
+    dimensions: -
+    sha256    : fa864f3f516f9b3ebdb96f55bf8871aff2d5a777086e9ac7cffe8bd1a7756ffb
+    class     : ROOM CHUNK - TEACHING / CLASSROOM
+    role      : Procedural teaching/classroom area with furniture, boards, pupils props and room-specific surfaces.
+    imports   : acoustics-C9QIldX4.js, engine-CEso3FrM.js, geometry-BBNZXyrf.js, pool-DNbJjOFX.js
+assets/textiles-C-hr_vtY.js
+    bytes     : 19,106
+    dimensions: -
+    sha256    : 96445b3599688c07ecdaa331e721b7fc8d4a17d5fad839ab4cc526a521e9fe47
+    class     : DATA - CLOTH MESH
+    role      : A large baked JSON vertex grid (nx:37, nz:32) used to reconstruct a hanging textile/cloth mesh at runtime. No texture needed; geometry-as-data.
+assets/wing-BO8XVcsT.js
+    bytes     : 210,832
+    dimensions: -
+    sha256    : b22c031baba2132f5b46a0eebf4b1c6a5eec8e42aa3e3454fc4f3f6767d3f1dd
+    class     : ROOM CHUNK - WING / ANNEX / GALLERY
+    role      : Procedural secondary wing: reception, gallery, showers, lockers, roof, filtration props, graffiti, litter placement, annex materials. Second-largest scene chunk.
+    imports   : engine-CEso3FrM.js, geometry-BBNZXyrf.js, pool-DNbJjOFX.js
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: env/yard
+----------------------------------------------------------------------------------------------------
+env/yard/bains.webp
+    bytes     : 455,888
+    dimensions: 2172x724
+    sha256    : b78c08930d2bf3ea7c582dbb5ff0808f02d570b78cb77afdaba47c48960b1a68
+    class     : BACKDROP - YARD MURAL
+    role      : Large photographic/mural backdrop applied to an exterior building face (baths, street, mill) to extend the yard illusion.
+env/yard/bark-n.webp
+    bytes     : 219,070
+    dimensions: 768x768
+    sha256    : 8cdb468db7532bdc5f8b1577197e1233b44c6eb17a7e98109bec3bb8d10901d3
+    class     : MATERIAL - YARD NORMAL
+    role      : Normal map for a yard bark/foliage/fourgon surface.
+env/yard/bark.webp
+    bytes     : 296,292
+    dimensions: 768x768
+    sha256    : 08492c6b257b5014722e80d338af73dcc74f22976b8706676f387d2bae24df22
+    class     : NATURE / EXTERIOR
+    role      : Foliage, bark, ivy or parked-fourgon texture used in the courtyard dressing.
+env/yard/fourgon-n.webp
+    bytes     : 194,434
+    dimensions: 1024x1024
+    sha256    : c600ae47838ea44230e7ea0041e57d6ad1b1537561e59ce1b60d4310e88f7f2d
+    class     : MATERIAL - YARD NORMAL
+    role      : Normal map for a yard bark/foliage/fourgon surface.
+env/yard/fourgon.webp
+    bytes     : 511,956
+    dimensions: 1254x1254
+    sha256    : c1863228feca1d9abd5f3ebe9a4c6835a9eef770858aabac398320b16b570759
+    class     : NATURE / EXTERIOR
+    role      : Foliage, bark, ivy or parked-fourgon texture used in the courtyard dressing.
+env/yard/ivy.webp
+    bytes     : 260,226
+    dimensions: 1536x1024
+    sha256    : f6dfced60ccb0f51e5e8a1f4ee25a88adb99fbeb03765fd7a2efc69c7f6203f9
+    class     : NATURE / EXTERIOR
+    role      : Foliage, bark, ivy or parked-fourgon texture used in the courtyard dressing.
+env/yard/leaves.webp
+    bytes     : 1,345,812
+    dimensions: 1536x3072
+    sha256    : 0d2789c4031f49ad839f5218c7957ee6c37ee31662edd6bf0572352ac293544c
+    class     : NATURE / EXTERIOR
+    role      : Foliage, bark, ivy or parked-fourgon texture used in the courtyard dressing.
+env/yard/margins.webp
+    bytes     : 636,876
+    dimensions: 1536x1024
+    sha256    : 23a275371c5488017eec15e5d41bde71c07ec68d0135468e3d09020bb44b561c
+    class     : EXTERIOR DETAIL
+    role      : Margin/notice print detail or a soft shadow/shade blob used to seat exterior geometry.
+env/yard/mill.webp
+    bytes     : 538,512
+    dimensions: 1774x887
+    sha256    : af0386bdab37016971073ffed91c0d242db3c7faccbd9acff3168baebe751b7d
+    class     : BACKDROP - YARD MURAL
+    role      : Large photographic/mural backdrop applied to an exterior building face (baths, street, mill) to extend the yard illusion.
+env/yard/notices.webp
+    bytes     : 487,642
+    dimensions: 1536x1024
+    sha256    : 22a3d354a32c8ba250d91161dbb44a5093809bbf7e4a3d032de67fbe9b681ce2
+    class     : EXTERIOR DETAIL
+    role      : Margin/notice print detail or a soft shadow/shade blob used to seat exterior geometry.
+env/yard/paving.webp
+    bytes     : 577,984
+    dimensions: 1254x1254
+    sha256    : 72a031bad58494f8aef6949f72647f89224c49712509ee9c6c488c8c722d17f2
+    class     : EXTERIOR SURFACE
+    role      : Surrounding roofscape or paving texture used outside the pool.
+env/yard/roofs.webp
+    bytes     : 406,796
+    dimensions: 1774x887
+    sha256    : 33c276204bfee81a23a07c69806da094f38f6beef96ab1ead07d13acbbe0ea38
+    class     : EXTERIOR SURFACE
+    role      : Surrounding roofscape or paving texture used outside the pool.
+env/yard/rue.webp
+    bytes     : 430,850
+    dimensions: 1774x887
+    sha256    : 8e8c2b799a60e16d8cfafd68d99d78ed8609f4bd0ecb82bac4aee314082212ea
+    class     : BACKDROP - YARD MURAL
+    role      : Large photographic/mural backdrop applied to an exterior building face (baths, street, mill) to extend the yard illusion.
+env/yard/shade.webp
+    bytes     : 2,262
+    dimensions: 128x128
+    sha256    : 7106a5a5baae489e3695383219f3c730d5539a16ee681614278daf8093cf4065
+    class     : EXTERIOR DETAIL
+    role      : Margin/notice print detail or a soft shadow/shade blob used to seat exterior geometry.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: iris
+----------------------------------------------------------------------------------------------------
+iris/afterlight.jpg
+    bytes     : 873,005
+    dimensions: 1600x900
+    sha256    : d6e2f5f7f3ec5fea55f062dfdbf768033d9c464bd3941c59d4aa291c08f67bc5
+    class     : SOCIAL / COVER ART
+    role      : 1600x900 hero image used for Open Graph/Twitter cards and suitable as store art or a title background.
+iris/basin-frieze-n.webp
+    bytes     : 312,052
+    dimensions: 2080x640
+    sha256    : 777e5eac4623f9fb5ef073ed15d73d7a6d7a575f3b5e23971ce61ef875bee7c9
+    class     : CERAMIC FRIEZE
+    role      : Glazed ceramic frieze band (base or normal) around the Iris basin.
+iris/basin-frieze.webp
+    bytes     : 310,074
+    dimensions: 2080x640
+    sha256    : f0003c2cbb08d438ab81337a8f578a15278a94d5493c6029988c79a398e17168
+    class     : CERAMIC FRIEZE
+    role      : Glazed ceramic frieze band (base or normal) around the Iris basin.
+iris/basin-heron-n.webp
+    bytes     : 708,532
+    dimensions: 1280x1792
+    sha256    : 876bdeceaf29201cb1a9498f167f524e3c0745f135b483150c8f60087a707ea9
+    class     : CERAMIC RELIEF
+    role      : Glazed ceramic heron panel (base or normal) around the Iris basin.
+iris/basin-heron.webp
+    bytes     : 3,813,954
+    dimensions: 2560x3584
+    sha256    : d9590e61314c47cb1a8258667a8c353a4e4571c2f0def300270ffc9a9bf07289
+    class     : CERAMIC RELIEF
+    role      : Glazed ceramic heron panel (base or normal) around the Iris basin.
+iris/court-intarsia-n.webp
+    bytes     : 332,646
+    dimensions: 2048x1664
+    sha256    : 99993591dd17c471aaff5596a6b85d4693acaa3132f82c86e9ddc65d31615ab7
+    class     : MARBLE INTARSIA
+    role      : Marble floor inlay (base or normal) around the Iris court.
+iris/court-intarsia.webp
+    bytes     : 975,296
+    dimensions: 2048x1664
+    sha256    : 90594b7e8450b25f191deb1bc535f41d8f2ee1d6023f4bb3697a66882b06009d
+    class     : MARBLE INTARSIA
+    role      : Marble floor inlay (base or normal) around the Iris court.
+iris/iris.webp
+    bytes     : 7,476,552
+    dimensions: 4096x4096
+    sha256    : e04404a9a0e8eed18e200feb16dce968cbe274f45979b31e69c1447339227478
+    class     : MASTER ATLAS - STAINED GLASS
+    role      : 4096x4096 stained-glass/iris master atlas: the signature coloured-light source of the Iris room.
+iris/link-enamel.webp
+    bytes     : 1,196,262
+    dimensions: 2560x2048
+    sha256    : 968b3365cee025bcbb18496cf24d9157a867d70da9ac4ce505206e3d73b1eec0
+    class     : ENAMEL PANEL
+    role      : Enamelled link/connector panel detail.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: light
+----------------------------------------------------------------------------------------------------
+light/charts.json
+    bytes     : 123,680
+    dimensions: -
+    sha256    : 5bbfbea18fdced249b8970552f83fa17cdbed29672f68f74df404fefaa2a55ea
+    class     : BAKE REGISTRY - PRIMARY LIGHT FIELD
+    role      : Bake manifest for the main map: 4096x1140 light chart atlas, 768 samples, 5 bounces, format 2, plus SHA-256 hashes of every field file. Contains 2054 chart records mapping world-space rectangles to atlas rects.
+light/contact.bin.gz
+    bytes     : 1,161,736
+    dimensions: gz->3275084B
+    sha256    : de18283d38bcbf4e539ecefb3f62643fb0d27c3e59ea86704ec17d2dc4e2174f
+    class     : BAKE - CONTACT SHADOW FIELD
+    role      : Gzip stream, 3,275,084 bytes uncompressed. Baked contact/ambient occlusion probes for props and corners.
+light/garden.bin.gz
+    bytes     : 7,654,847
+    dimensions: gz->11010048B
+    sha256    : 75f40d26bc0fefda1dcddcef396535c991692d98108f01c93f90c9f4bed27bb7
+    class     : BAKE - GARDEN FIELD
+    role      : Gzip stream, 11,010,048 bytes uncompressed. Outdoor/courtyard light probe volume used by exterior and window lighting.
+light/irradiance.webp
+    bytes     : 4,089,542
+    dimensions: 4096x2280
+    sha256    : 15ce8c4916a26f9125b3a194a32d6b4725c723d70f2fc5529dfb3d40c16782ca
+    class     : BAKE - IRRADIANCE ATLAS
+    role      : 4096x2280 RGB irradiance atlas (the colour/energy of bounced light) sampled by the runtime through the chart registry.
+light/specular.webp
+    bytes     : 2,152,372
+    dimensions: 1280x1984
+    sha256    : 18f0049ec8e63446e1e6fbb2cfe9e2ab182394f99a1cbbcd7df63ef27a12c669
+    class     : BAKE - SPECULAR ATLAS
+    role      : 1280x1984 specular/reflection lobe atlas for glossy surfaces.
+light/volume.bin.gz
+    bytes     : 7,752,548
+    dimensions: gz->19863168B
+    sha256    : 079e8a813b1ebfd48ec46910dcc97cfd58e52044d4f202806a4768a8b35ee345
+    class     : BAKE - VOLUMETRIC FIELD
+    role      : Gzip stream, 19,863,168 bytes uncompressed. 3D volume (fog/light shafts/bounced radiance) consumed by the renderer's volumetric sampling.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: second
+----------------------------------------------------------------------------------------------------
+second/approach-clock.webp
+    bytes     : 22,238
+    dimensions: 512x512
+    sha256    : e767bfa8c32ab40b0fa7f437715c7e73d974e1aee5e6885e79a35726cf092577
+    class     : SECOND AREA - APPROACH
+    role      : Clock face, wall mural or printed artwork for the approach corridor of the second area.
+second/approach-mural.webp
+    bytes     : 71,042
+    dimensions: 1600x800
+    sha256    : 518b445c2d7914d3bbf513156bc4e4b383e153f9e21c24f9433b47555242abc8
+    class     : SECOND AREA - APPROACH
+    role      : Clock face, wall mural or printed artwork for the approach corridor of the second area.
+second/approach-print.webp
+    bytes     : 508,648
+    dimensions: 2048x2048
+    sha256    : 1249e036de87a556a5e10032882e308d6d4d85b9f0e8a360b12e5abcd78c0508
+    class     : SECOND AREA - APPROACH
+    role      : Clock face, wall mural or printed artwork for the approach corridor of the second area.
+second/gardens-beds.webp
+    bytes     : 571,988
+    dimensions: 2048x1024
+    sha256    : e7bff8542164b5c74b72ea4e1e24a905d035672ce897d3aca337d00f2195b672
+    class     : SECOND AREA - GARDENS
+    role      : Garden beds, grass, laurel or printed garden artwork used in the second area.
+second/gardens-grass.webp
+    bytes     : 631,878
+    dimensions: 1024x1024
+    sha256    : 338d3f318c4932ffa08ed1d78c3765298e8549fc91b93d8417fe29cdd597c6a3
+    class     : SECOND AREA - GARDENS
+    role      : Garden beds, grass, laurel or printed garden artwork used in the second area.
+second/gardens-laurel.webp
+    bytes     : 344,752
+    dimensions: 1024x1024
+    sha256    : 0d2898dea0c22d70f548d5e899ba8b45174090149bde9ed1636a998098a516ff
+    class     : SECOND AREA - GARDENS
+    role      : Garden beds, grass, laurel or printed garden artwork used in the second area.
+second/gardens-print.webp
+    bytes     : 324,170
+    dimensions: 2048x2048
+    sha256    : 456115b7753bdc4050686d3ea0d957acbc820af72ae3f81db6d1a5efd168b050
+    class     : SECOND AREA - GARDENS
+    role      : Garden beds, grass, laurel or printed garden artwork used in the second area.
+second/hall-print.webp
+    bytes     : 431,388
+    dimensions: 2048x2048
+    sha256    : 0acdc63ce42141adc8b54f169ada48945cd4d15e22ad069774f137d5a3316000
+    class     : SECOND AREA - HALL / PLAY
+    role      : Hall print, plate, link, playground fresco, signage or toy texture for the second area.
+second/link.webp
+    bytes     : 504,710
+    dimensions: 1024x2048
+    sha256    : 36189daf0b1198caf7fe8b5de16e823f6eaf65b6547a5ebcb48120da02da5a5c
+    class     : SECOND AREA - HALL / PLAY
+    role      : Hall print, plate, link, playground fresco, signage or toy texture for the second area.
+second/plates.webp
+    bytes     : 219,892
+    dimensions: 1536x2304
+    sha256    : 389b0c39e4f11e61c48eda865a4a64b4943073573711beb6690ee0e3a908e495
+    class     : SECOND AREA - HALL / PLAY
+    role      : Hall print, plate, link, playground fresco, signage or toy texture for the second area.
+second/play-fresco.webp
+    bytes     : 178,472
+    dimensions: 2368x584
+    sha256    : 23236f3cb6ab8867279aa7c28ecf322c133081b733370c4bd72349dd4ee3e3e8
+    class     : SECOND AREA - HALL / PLAY
+    role      : Hall print, plate, link, playground fresco, signage or toy texture for the second area.
+second/play-signs.webp
+    bytes     : 115,176
+    dimensions: 2048x1024
+    sha256    : d8662058a03b79a6fcddc7f12a29c3986abb93b58465fdf245087f8cfa0a7786
+    class     : SECOND AREA - HALL / PLAY
+    role      : Hall print, plate, link, playground fresco, signage or toy texture for the second area.
+second/toys.webp
+    bytes     : 369,978
+    dimensions: 2048x2048
+    sha256    : 56533978909082525c85a37ce1829fd014c4e4b06f373f075c7faaa199d6428a
+    class     : SECOND AREA - HALL / PLAY
+    role      : Hall print, plate, link, playground fresco, signage or toy texture for the second area.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: second/lighting
+----------------------------------------------------------------------------------------------------
+second/lighting/angular.bin.gz
+    bytes     : 6,195,036
+    dimensions: gz->17681496B
+    sha256    : 182bfcf9cbbb0acc9f28ba7f613fc5bdb8fe2b4a63002a4a4b0ae930bde3fa8c
+    class     : BAKE - ANGULAR FIELD (SECOND)
+    role      : Gzip stream, 17,681,496 bytes uncompressed. Directional/angular radiance volume.
+second/lighting/contacts.bin.gz
+    bytes     : 2,817,155
+    dimensions: gz->4443227B
+    sha256    : fddeedd6b583094dc297ea3793235f4a6c5beade26939b33503fe4ac7249c5fb
+    class     : BAKE - CONTACT FIELD (SECOND)
+    role      : Gzip stream, 4,443,227 bytes uncompressed. Contact/AO probes for the second area.
+second/lighting/data.json
+    bytes     : 594
+    dimensions: -
+    sha256    : f410792cde81224dbf1166ea8c7efe4c9d5f080d0f86bf1d7adbc732090fc13c
+    class     : BAKE REGISTRY - SECONDARY LIGHT FIELD
+    role      : Manifest for the second area: 2048x1248 charts, 2,110,663 vertices, 583,141 park points, 1,880,963 points, glass support, 2048 samples, 7 bounces, version hash.
+second/lighting/indirect.webp
+    bytes     : 1,370,038
+    dimensions: 2048x1248
+    sha256    : 93c2d5506224a580c24dfaf52160f67f2737f73e50f118f1839b53da095f8e1b
+    class     : BAKE - INDIRECT LIGHT (SECOND)
+    role      : 2048x1248 indirect/irradiance atlas for the second area.
+second/lighting/specular.webp
+    bytes     : 3,716,508
+    dimensions: 1280x2480
+    sha256    : 7cf531484a6646f748d51e4c835f9b79857cba422f634df22eb7262f1a660e10
+    class     : BAKE - SPECULAR (SECOND)
+    role      : 1280x2480 specular atlas for the second area.
+
+----------------------------------------------------------------------------------------------------
+DIRECTORY: surface
+----------------------------------------------------------------------------------------------------
+surface/brick-n.webp
+    bytes     : 892,214
+    dimensions: 1254x1254
+    sha256    : f38dffc0b37a48a53e88cbaf099507406f7bfe41ba0fab4fb8e817d6c9214b2f
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/brick.webp
+    bytes     : 787,278
+    dimensions: 1254x1254
+    sha256    : 470591a748370278d5966a82b0449c66f8b62391bd00834c1e05bbd792fdb9b2
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/castEnamel-n.webp
+    bytes     : 481,866
+    dimensions: 1152x1152
+    sha256    : 9fce80029333a6395594e095833e2bfc469f48605c61adccf3938f32f545ea88
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/castEnamel.webp
+    bytes     : 477,162
+    dimensions: 1152x1152
+    sha256    : 3d8d09b6d23b33af98de2718e8507382f66c4f6340549109da1be5bf07a2c928
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/ceiling-n.webp
+    bytes     : 651,744
+    dimensions: 1135x1135
+    sha256    : 6bc967d7617cd959bb56e5be08220c957b2918adfe34c80528d48f029cc4d2cf
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/ceiling.webp
+    bytes     : 597,692
+    dimensions: 1135x1135
+    sha256    : df21bcff24942217f47c85d130008679d803155dc85d24319995e94d8b3ea956
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/concrete-n.webp
+    bytes     : 714,974
+    dimensions: 1135x1135
+    sha256    : 9c47e4f557935af7121ffd558a2c4a7c81bc35fb84490a74e450e484ec9bc8d6
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/concrete.webp
+    bytes     : 573,774
+    dimensions: 1135x1135
+    sha256    : 3bd2f4e0c40a272abe222db25cf2529ddac095de15aad8cade5a0675c33e3c60
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/damaged-n.webp
+    bytes     : 693,068
+    dimensions: 1135x1135
+    sha256    : be7565f34cf62e85a22eb66ec7b306b6ea2795b262892590d5063b961342ae41
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/damaged.webp
+    bytes     : 633,226
+    dimensions: 1135x1135
+    sha256    : ed22634b69abc48e11e540965303fe800f0b389cc347c976078fa80cf31f2c6d
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/deck-n.webp
+    bytes     : 638,752
+    dimensions: 1135x1135
+    sha256    : 0b1e203f7427821f38d605c7df0ee78b289b81b45eace201374984c96d354e13
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/deck.webp
+    bytes     : 595,418
+    dimensions: 1135x1135
+    sha256    : 6d3f8bd28227791c8d3f2ef5666bc4b757be0759b0086c0bc1a2569d37e6806f
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/dirt-n.webp
+    bytes     : 768,160
+    dimensions: 1135x1135
+    sha256    : acf6c6be6d7a11e65a5c71ed205d67ba26f9cd8da736c74de325c8e102dad4c9
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/dirt.webp
+    bytes     : 719,054
+    dimensions: 1135x1135
+    sha256    : 1bb7cef594e978ed5ef6323d49c2c408fc9c37ecaf4051af2b76c4a29e22fe7e
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/fabric-n.webp
+    bytes     : 157,218
+    dimensions: 546x546
+    sha256    : 4b0945e89b271410b51574d5882131c9cff26a80a5f6974934d3866700aaf58d
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/fabric.webp
+    bytes     : 171,024
+    dimensions: 546x546
+    sha256    : a676a15ddfc2733173b12d755632f70d0aebbd6560cf06de508a06f6d42b0bd5
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/floor-n.webp
+    bytes     : 808,318
+    dimensions: 1135x1135
+    sha256    : 54b7920cde55a1d61932226f18f1da716069171b5b93462934d2f333aa731609
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/floor.webp
+    bytes     : 595,378
+    dimensions: 1135x1135
+    sha256    : df9d030d1b7772d958ebb8f197e26fd148f8be7940914d438ec5778c764b447c
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/glass.webp
+    bytes     : 439,344
+    dimensions: 1254x1254
+    sha256    : f6de6ac86a476ec581a1ce1413e8690b3524d6571cba45caaa2f9dec33df356b
+    class     : PBR SURFACE - GLASS
+    role      : Transparent/broken-glass surface; used with alpha and low roughness to fake panes and shards.
+surface/glassbreak.webp
+    bytes     : 333,430
+    dimensions: 1254x1254
+    sha256    : 585dfe442106a4be5dda272c9752665fe5056e21711cac28da6ea3b77e403507
+    class     : PBR SURFACE - GLASS
+    role      : Transparent/broken-glass surface; used with alpha and low roughness to fake panes and shards.
+surface/glaze.bin
+    bytes     : 65,536
+    dimensions: 65536B raw
+    sha256    : b73e9e97c428c3b780487d712b15d3e7a894f46a1169a952fcc318f459a8f3de
+    class     : LOOKUP TABLE - GLAZE
+    role      : 65,536-byte baked lookup table loaded together with stipple.bin to evaluate ceramic glaze response.
+surface/hardware-n.webp
+    bytes     : 346,412
+    dimensions: 1024x1024
+    sha256    : 3fcbab446d24e0ce85bce031d080bbe33b5c0790460578621b64e3b077cf0a49
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/iron-n.webp
+    bytes     : 169,174
+    dimensions: 546x546
+    sha256    : bf064a8ef4b5ef8da088f72cd695c87d09935329b71a4142ba6e451a1fef34bf
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/iron.webp
+    bytes     : 152,122
+    dimensions: 546x546
+    sha256    : 0adc08186a033137ee21206bb4a5bc3ae8964035281951b5da654abd04abca2b
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/ivory-n.webp
+    bytes     : 316,970
+    dimensions: 1135x1135
+    sha256    : e77285583da72488f232d6f6ae9ce09134789e254454218bd48d9ae79702f845
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/ivory.webp
+    bytes     : 304,504
+    dimensions: 1135x1135
+    sha256    : ba1fbf8168a7271f408a61a8455ec1fb5f211cfed620bb15213d4052a0dc73df
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/kraft-n.webp
+    bytes     : 448,060
+    dimensions: 1152x1152
+    sha256    : beff0dcd3a2447fa6539b51c82dae234233a398f4558847df9a9fd4b09e5d27e
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/kraft.webp
+    bytes     : 598,950
+    dimensions: 1152x1152
+    sha256    : c3ac08515982502992e1514363812fc2ef2759e40c7119c2fd6f504acd12b7c4
+    class     : PBR SURFACE - KRAFT
+    role      : Kraft paper/cardboard material for packaging props.
+surface/lagoon-n.webp
+    bytes     : 302,316
+    dimensions: 1135x1135
+    sha256    : 46f241e27f5bfe803cf48bddaa8492884acc731113bf67242742afee1478244d
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/lagoon.webp
+    bytes     : 302,536
+    dimensions: 1135x1135
+    sha256    : fa7b1fcf9aa1b3e70be9e03c025a229554ee7baed1b0ce6fdbc155baa07adbeb
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/mosaic.webp
+    bytes     : 1,051,596
+    dimensions: 1942x809
+    sha256    : 45280f0170fd2fd333745ac3001464d8f74e8008fd39a509d0a5bfbda23f84eb
+    class     : PBR SURFACE - MOSAIC
+    role      : Non-square mosaic tile sheet for basin coping/decorative bands.
+surface/paint-n.webp
+    bytes     : 788,874
+    dimensions: 1135x1135
+    sha256    : 72d8c3cb6515c704c299d8496945a2fc5683f97346897f4be07f7ca84ff37bea
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/paint.webp
+    bytes     : 511,788
+    dimensions: 1135x1135
+    sha256    : 4a98b60500371bf27cd7d3b9ebc534e5e5ae8e56298366cdc19899185dc712b7
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/paper-n.webp
+    bytes     : 101,916
+    dimensions: 546x546
+    sha256    : 1231023bf4b4f91d8ecb39bac3373df93618d8fbf961194baebddfff02ae24b2
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/paper.webp
+    bytes     : 104,608
+    dimensions: 546x546
+    sha256    : 05ffb9be59c285612d5b03cc94eda93f54853b7e54f7f70a06c880bcd828497c
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/plaster-n.webp
+    bytes     : 889,528
+    dimensions: 1135x1135
+    sha256    : 96ee49273a45c7bbe6e34b6aff60141f40711bccdcff60e6e86f3431abed0a8e
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/plaster.webp
+    bytes     : 607,258
+    dimensions: 1135x1135
+    sha256    : 06004b5d0ebced03a8cc1040c1e5add6bb8bb5717ec5d3353382990d25b7b8d1
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/polyfilm-n.webp
+    bytes     : 438,072
+    dimensions: 1152x1152
+    sha256    : 777369b1663c38aeb37f3c3ccf370b38e1e2a747599e7d329df6bcd107983ec5
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/polyfilm.webp
+    bytes     : 185,902
+    dimensions: 1152x1152
+    sha256    : 2fa58bc53e284debc7bfb3094ed020763c6733c3411624d47ae3b193c5928c47
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/rust-n.webp
+    bytes     : 167,360
+    dimensions: 546x546
+    sha256    : cf26d4a6e52770af3de6218c15eaa5a3359c372d425adcd3dec09af7a5706ed1
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/rust.webp
+    bytes     : 166,226
+    dimensions: 546x546
+    sha256    : 99b4cdc912b2b54a2cd22d8a30946c8d5994ca4ce0475eb62cdb6b932923a069
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/screed-n.webp
+    bytes     : 754,176
+    dimensions: 1135x1135
+    sha256    : d0a2aeafbf361461db36a5c7c37f30951c030001d99f3f2d3b86453a34966266
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/screed.webp
+    bytes     : 725,470
+    dimensions: 1135x1135
+    sha256    : ea92680ffc81fba6782b6211cf3f9223b77a6fd7d3fbd5d6ba6389c8ba0b44a0
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/stipple.bin
+    bytes     : 131,072
+    dimensions: 131072B raw
+    sha256    : cae1054c47ac8aad76cf35bcdd0d69ab5fff6b4b4dee284de3e4dfd24f0ede6c
+    class     : LOOKUP TABLE - STIPPLE
+    role      : 131,072-byte baked lookup table for stippled/rough plaster micro-response.
+surface/tile-n.webp
+    bytes     : 757,720
+    dimensions: 1254x1254
+    sha256    : 8cf825a1a532292f1bda478b0b2c87a88f6fd25fc88e9c074065a16c7b034b99
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/tile.webp
+    bytes     : 561,266
+    dimensions: 1254x1254
+    sha256    : cb99c17b0c678cf43158a5dfca616838ee8859da09c653e5e10079f97df65eb4
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+surface/traces.webp
+    bytes     : 1,156,112
+    dimensions: 1536x1536
+    sha256    : d856f6f3aa70c2bff88c76c72c56919f8ce651b945a291961433a1ef0838caad
+    class     : PBR SURFACE - TRACES
+    role      : Layered wear/trace overlay used to break repetition on architecture.
+surface/weather-n.webp
+    bytes     : 2,800,760
+    dimensions: 1792x3584
+    sha256    : c2e80e38c5fdd192b95b862c4ae0009fab371db81cf1b36cfba1b7b1f46882fa
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/weather.webp
+    bytes     : 3,117,724
+    dimensions: 1792x3584
+    sha256    : f3d7bbe4451621db811fd1539508bacc68a17c29d1e1f809baaca0a7949fc950
+    class     : PBR SURFACE - WEATHER
+    role      : Large weathering/stain sheet (1792x3584) for long wall runs.
+surface/wood-n.webp
+    bytes     : 657,042
+    dimensions: 1135x1135
+    sha256    : 1eff6351749531814cfca889c26ca4e23d937c6f3a612b50899d8a412bfc1c20
+    class     : PBR NORMAL MAP
+    role      : Tangent-space normal map for the matching architectural surface, adding plaster/stone/wood relief without geometry.
+surface/wood.webp
+    bytes     : 671,850
+    dimensions: 1135x1135
+    sha256    : 3a4dc14c18a5d4ae5d08620e5708ef55304468faea2dfab802ae0768e4efcfbb
+    class     : PBR SURFACE
+    role      : Architectural PBR base-colour texture (paired with a -n normal map where applicable).
+
+====================================================================================================
+SECTION 8 — ANDROID TECHNICAL CONSTRAINTS AND CONVERSION STRATEGY
+====================================================================================================
+
+8.1 The three hard numbers
+----------------------------------------------------------------------------------------------------
+  • Download size today: 126.2 MiB compressed assets. Too large for a
+    frictionless mobile install; target 150-300 MiB for a premium 3D game, or
+    stream chapters with Play Asset Delivery.
+  • Decoded texture budget today: 1047.8 MiB if all images are resident.
+    Mid-range Android GPUs have roughly 1.5-3 GiB usable for an app; budget
+    250-600 MiB of texture and free aggressively per room.
+  • Bake data today: 53.7 MiB uncompressed. Keep at most the hero room
+    bake resident, or convert to a smaller representation.
+
+8.2 Format conversion matrix
+----------------------------------------------------------------------------------------------------
+  Source            -> Android target                         Notes
+  ------------------------------------------------------------------------------
+  WebP albedo/normal-> ASTC 4x4/6x6 (or ETC2 fallback)        Bake at import; strip alpha
+                                                              where unused; normals as ASTC
+                                                              or uncompressed if artifacts.
+  WebP decal atlases-> ASTC with alpha (4x4/6x6)              Alpha-tested litter/graffiti
+                                                              benefit from 4x4.
+  large backdrops   -> 1024-2048 wide ASTC                    bains/rue/mill can be 1024
+  iris 4096²        -> 2048² ASTC (hero) / 1024² low tier      Keep only in Iris room
+  surface -n maps   -> 1024² ASTC or drop on low tier          Normal maps often 546²-1254²
+  .webp bake atlas  -> keep as WebP? No: decode to RGBA8/     For native, convert to ASTC or
+                      RGB565 + mip chain                      RGBM/RGBE if HDR range needed
+  .bin.gz volumes   -> raw binary, optionally re-quantized     gzip decode only once; can be
+                                                              memory-mapped from assets
+  JPEG cover        -> keep as store asset, not runtime        use for Play Store listing
+
+8.3 Rendering strategy options
+----------------------------------------------------------------------------------------------------
+  Option A — WebView/TWA wrapper (recommended for fastest ship)
+    Package the existing mirror in a full-screen WebView or Trusted Web Activity,
+    serve assets from APK assets via a local scheme, force landscape or portrait,
+    disable address bar, add native touch overlay, keep WebGL2 with SwiftShader
+    fallback disabled. Pros: 1:1 visuals, days not months, no mesh export needed.
+    Cons: battery/thermal, no Play Asset Delivery granularity, harder to add
+    native monetization/analytics, WebGL driver variance on low-end devices.
+    Mitigations: quality presets, render-scale cap, lock to 30 fps on mid tier,
+    preload only the arrival room, use WebViewAssetLoader on Android.
+
+  Option B — Engine port (Unity URP / Godot 4 Forward+ / Unreal Mobile)
+    Requires a mesh-export pass. Suggested pipeline:
+      1. Run the web scene in a desktop Chromium with a debug build.
+      2. Add a small injected script that walks the scene graph and calls
+         THREE.GLTFExporter (or serializes BufferGeometry + material assignments).
+      3. Export one GLB per room plus a JSON of material <-> atlas UV regions.
+      4. Re-import textures at target resolution; reconstruct atlases.
+      5. Rebuild baked GI: easiest is to re-light in-engine (lightmaps or probes),
+         because the custom chart/volume format is not portable.
+    Pros: native performance, store features, long-term content pipeline.
+    Cons: the largest effort; the visual identity lives in the custom shaders and
+    procedural geometry, which must be re-created.
+
+  Option C — Hybrid: WebView for the hero walk + native meta-game
+    Use the web scene as the "3D viewport" and build menus, photo collection,
+    progression, shop and save system natively (Kotlin/Compose) around it.
+    Best effort/quality tradeoff if the goal is a shippable product this cycle.
+
+8.4 Touch control spec (must be built)
+----------------------------------------------------------------------------------------------------
+  • Left thumb: virtual joystick, 8-way, dead zone 15%, walk speed 1.4 m/s,
+    sprint by pushing outer ring or double-tap.
+  • Right thumb: look pad or full-screen drag; invert-Y option; sensitivity
+    slider; optional gyro fine-aim.
+  • Buttons: flashlight toggle, crouch, interact/photo shutter, pause.
+  • Photo mode: pinch to zoom (lens), two-finger drag for exposure, tap to focus,
+    shutter with haptic tick; save to MediaStore as JPEG.
+  • Accessibility: remappable buttons, left-handed layout, reduce motion,
+    reduce bob, subtitle/caption toggles for audio cues.
+
+8.5 Performance tiers (suggested)
+----------------------------------------------------------------------------------------------------
+  LOW     : 720p render scale, 30 fps cap, no reflections, no volumetric shafts,
+            half-res bake atlas (or one room), no normal maps on props,
+            mono audio, no shadow maps / blob shadows only.
+  MID     : 900-1080p, 30-45 fps, screen-space reflections at half res,
+            reduced shafts, full albedo + normals at 1024², stereo audio.
+  HIGH    : native 1080p+, 60 fps target, full reflections, volumetrics,
+            2048² hero textures, HDR output where supported.
+  Detect via GL renderer string + device RAM + a 3-second benchmark at first run.
+
+====================================================================================================
+SECTION 9 — GAME-DESIGN SEEDS (WHAT THIS WORLD WANTS TO BECOME)
+====================================================================================================
+
+9.1 Fantasy and tone
+----------------------------------------------------------------------------------------------------
+  DYSTOPIA is an abandoned municipal baths at golden hour. The building is not
+  hostile; it is forgetting. Water still runs. Light is the only warm thing left.
+  The player is a surveyor/photographer documenting the last light before the
+  demolition crew arrives. The loop is: arrive, read the room, restore a small
+  system (valve, fuse, lens), collect photographic evidence, and leave before
+  the light dies. Every mechanic should feel like caretaking, not combat.
+
+9.2 Core loop (30-90 second micro loop)
+----------------------------------------------------------------------------------------------------
+  1. ENTER a room through a threshold (door, curtain, water).
+  2. OBSERVE: the room is dark; use flashlight and reflected light to read it.
+  3. FIND a light source or reflective surface (iris glass, skylight, water).
+  4. ALIGN the source (open a shutter, tilt a mirror, clear a pane) to move the
+     light onto a target.
+  5. PHOTOGRAPH the result — the photo is the collectible and the save token.
+  6. SPEND the photo to unlock the next door (light-as-key, not key-as-key).
+  7. RETURN to a hub (the reception desk) to develop photos and read lore.
+
+9.3 Macro loop (30-120 minutes)
+----------------------------------------------------------------------------------------------------
+  • Act 1 — The Pool Hall: tutorial; learn flashlight, photo, and water sound.
+  • Act 2 — Filtration / Showers: repair valves to restore running water; the
+    soundscape grows as you fix each line; darkness recedes where water flows.
+  • Act 3 — Galerie Vitrée: glass and skylights; rotate/clean panes to redirect
+    golden-hour light; the hardest photographic compositions.
+  • Act 4 — Bassin des Iris: the stained-glass iris; a single 4K set piece;
+    the final photo is the title-screen image (iris/afterlight.jpg).
+  • Optional — Teaching/Garden ("second" area): a quieter epilogue with toys,
+    gardens and a classroom; use it as a free post-launch chapter.
+
+9.4 Mechanics that the existing assets directly support
+----------------------------------------------------------------------------------------------------
+  • PHOTO EVIDENCE: the build already exports a HUD-free JPEG at current res.
+    Add a score based on framing (target in centre), lighting (EV balance), and
+    novelty. Save thumbnails to a photo album UI.
+  • LIGHT AS RESOURCE: flashlight battery drains; bounced light (G) costs less
+    but needs a reflective surface; light shafts reveal dust motes and routes.
+  • WATER AS PROGRESS: filtration valves restore showers/drips. Each repaired
+    line adds a layer to the procedural audio mix and opens a shortcut.
+  • DECAL INVESTIGATION: litter/decal atlases are readable clues — paper trails,
+    locker ink, graffiti tags. Tap/hold to inspect a decal at high zoom.
+  • ROOM CHECKPOINTS: the six arrival points are natural fast-travel and save
+    slots. Unlock them by photographing a room-specific landmark.
+  • ATLAS-DRIVEN CUSTOMIZATION: poolprops numerals/faience/wood/lin regions can
+    drive a "restore the pool" meta-layer (choose tile/wood/linoleum per room).
+
+9.5 Threats and friction (no combat required)
+----------------------------------------------------------------------------------------------------
+  • Failing light: golden hour advances in real time per level; when it ends,
+    the room goes cold and the photo score drops. Soft timer, not fail state.
+  • Water hazards: deep basins slow movement and kill the flashlight (crouch and
+    wade); reflections mislead; the map is partially flooded to gate routes.
+  • Structural instability: certain floors creak; sprinting through them drops
+    debris that permanently changes the room (and the photo opportunity).
+  • Psychological: silhouettes in steam, a heron mural that seems to move; keep
+    it ambiguous, never a jumpscare-by-default. A "calm mode" removes them.
+
+9.6 Progression and meta
+----------------------------------------------------------------------------------------------------
+  • Photo album with room tabs; 5-star "postcard" variants per landmark.
+  • Darkroom upgrade tree: wider lens, better low-light film, longer exposure,
+    tripod (slower shutter but cleaner highlights), color filters.
+  • Restore-the-pool side quests using atlas materials (faience/bois/lin).
+  • Collectible audio logs (would need new VO; currently only procedural sound).
+  • Daily golden-hour challenge: same room, different sun angle/seed.
+
+9.7 Naming and store positioning
+----------------------------------------------------------------------------------------------------
+  Title: DYSTOPIA
+  Subtitle options: "Piscine des Ormes", "The Last Light", "Afterlight"
+  Store tags: atmospheric, exploration, photography, narrative, no combat,
+  single-player offline, premium (no ads), 1-2 hour first playthrough.
+  Avoid implying horror if you ship calm mode; position as "a quiet apocalypse".
+
+====================================================================================================
+SECTION 10 — CONTENT / ASSET REUSE MATRIX
+====================================================================================================
+
+  ASSET FAMILY            REUSE AS-IS?   NATIVE ACTION
+  ------------------------------------------------------------------------------
+  surface/* PBR pairs     YES            Downscale + ASTC; perfect for rebuild.
+  art/gallery/brick/etc   YES (atlases)  Slice or keep atlas + UV table.
+  art/graf-* big atlases  YES            High value; keep alpha, ASTC 4x4.
+  art/litter-* decals     YES            Perfect mobile decals; atlas-packed.
+  env/yard backdrops      YES            Billboard mattes; cheap and cinematic.
+  iris/*                  YES (resize)   Hero set; downscale 4096² to 2048².
+  second/*                YES            Act 2 / post-launch chapter.
+  opening/splash, cover   YES            Store art and loading screen.
+  light/* .webp atlases   PARTIAL        Portable as textures, but the chart
+                                         registry + volume logic is custom;
+                                         re-bake or reimplement.
+  light/* .bin.gz         NO (direct)    Custom volumes; re-bake or decode and
+                                         convert to your engine's probe format.
+  surface/*.bin LUTs      PARTIAL        Decode layout from JS before reuse.
+  JS scene chunks         WRAP ONLY      No meshes to import; use WebView or
+                                         export via GLTFExporter.
+  acoustics JS            WRAP ONLY      Reimplement cues natively or reuse WebAudio.
+  textiles baked mesh     YES (data)     Rebuild cloth mesh from JSON grid.
+
+====================================================================================================
+SECTION 11 — LEGAL / ETHICAL / SOURCE NOTES
+====================================================================================================
+
+  • The mirror is a capture of a publicly reachable AI-generated experience.
+    Treat the art as production reference until rights are confirmed. If the
+    project is commercial, commission clean replacements for any asset that
+    cannot be licensed, especially the cover image and the large atlases.
+  • The Cloudflare challenge script and telemetry were removed; no tracking code
+    remains in index.html.
+  • The original site name "Afterlight" was used only as a working title in the
+    source; this project re-brands to DYSTOPIA. Asset filenames are unchanged to
+    preserve code references.
+  • Keep a CREDITS file in the shipping game listing the source inspiration and
+    any commissioned replacements.
+
+====================================================================================================
+SECTION 12 — DECISION CHECKLIST FOR THE GAME-PLANNING LLM
+====================================================================================================
+
+Answer these to produce a concrete plan:
+  1. Route: WebView wrapper (fast), engine port (quality), or hybrid (balanced)?
+  2. Orientation and aspect: portrait 9:16, landscape 16:9, or both?
+  3. Session length target: 10-minute commute loops or 60-minute sessions?
+  4. Monetization: premium, demo + IAP chapter unlock, or free with cosmetic
+     photo filters? (No ads is strongly recommended for tone.)
+  5. Minimum device: Android 10 / 4 GB RAM / Adreno 610-class or higher?
+  6. Content scope at launch: Pool Hall + Filtration + Iris (3 rooms) is the
+     strongest 60-90 minute vertical slice. Gallery and Second can follow.
+  7. Save model: local JSON + cloud backup? Photos in MediaStore or app-private?
+  8. Photo mechanic depth: simple capture, scored postcards, or full darkroom?
+  9. Accessibility: calm mode, remapping, subtitles, motion reduction?
+ 10. Localization: English/French first (the source is French-themed)?
+
+RECOMMENDED MVP (if asked for the shortest credible plan):
+  • Wrap the existing web scene in a Kotlin WebView shell with native touch
+    overlay, full-screen immersive mode, and local asset serving.
+  • Ship 3 arrival rooms (Piscine des Ormes, Filtration, Bassin des Iris).
+  • Add: save/continue, photo album, flashlight battery, 3 valve puzzles,
+    one golden-hour timer per room, quality auto-detect, haptics.
+  • Target 30 fps on mid-tier, 60 fps on high-tier; 300 MiB install; offline.
+  • Stretch: Gallery room, darkroom upgrades, daily challenge, Second chapter.
+
+====================================================================================================
+SECTION 13 — QUICK REFERENCE NUMBERS
+====================================================================================================
+
+  files: 166   on disk: 132,347,748 B (126.22 MiB)
+  images: 144   decoded RGBA8: 1,098,661,664 B (1047.8 MiB)
+  gz fields uncompressed: 56,273,023 B (53.7 MiB)
+  largest file: iris/iris.webp 4096x4096 = 7,476,552 B
+  next largest: light/volume.bin.gz 7,752,548 B compressed
+  primary bake atlas: light/irradiance.webp 4096x2280
+  secondary bake atlas: second/lighting/indirect.webp 2048x1248
+  code total: 2086 KiB minified
+
+END OF DOCUMENT
+====================================================================================================
