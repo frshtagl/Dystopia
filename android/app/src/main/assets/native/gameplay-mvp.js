@@ -242,7 +242,7 @@
     el("df-expand").addEventListener("click", () => { collapsed = false; panel.classList.remove("df-collapsed"); });
 
     window.addEventListener("dystopia:photo-saved", () => {
-      if (current === "freplay" || progress.completed[current]) return;
+      if (current === "freeplay" || progress.completed[current]) return;
       if (!isNearStation()) {
         setHint("Move closer to this checkpoint before recording its evidence.");
         return;
