@@ -169,7 +169,7 @@ private fun createDystopiaWebView(
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
                     val location = "${message.sourceId()}:${message.lineNumber()}"
-                    lastConsoleError = "error: ${message.message()}\\n$location"
+                    lastConsoleError = "error: ${message.message()}\n$location"
                     onStatus(lastConsoleError!!)
                 }
                 return true
