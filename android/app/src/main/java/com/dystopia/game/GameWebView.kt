@@ -168,7 +168,8 @@ private fun createDystopiaWebView(
         webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean {
                 if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
-                    lastConsoleError = "error: ${message.message()}"
+                    val location = "${message.sourceId()}:${message.lineNumber()}"
+                    lastConsoleError = "error: ${message.message()}\\n$location"
                     onStatus(lastConsoleError!!)
                 }
                 return true
