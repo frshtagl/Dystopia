@@ -131,7 +131,6 @@ private fun createDystopiaWebView(
                             .use { it.readText() }
                         view.evaluateJavascript(mobileControls) {
                             view.evaluateJavascript(gameplayLayer, null)
-                            onStatus(lastConsoleError ?: "Loading game engine…")
                         }
                     }.onFailure { error ->
                         onStatus("error: Android game layer could not initialise: ${error.message}")
