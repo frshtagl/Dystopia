@@ -91,6 +91,15 @@ def main() -> int:
     if any(fragment not in bundle_text for fragment in lighting_fragments):
         return fail("Android lighting loader must support both gzip and raw .bin asset names")
 
+    runtime_guard_fragments = (
+        'typeof matchMedia==="function"',
+        'typeof k?.addEventListener==="function"',
+        'typeof w?.addEventListener==="function"',
+        'Required game canvas #world is missing',
+    )
+    if any(fragment not in bundle_text for fragment in runtime_guard_fragments):
+        return fail("Android game bundle is missing WebView-safe startup guards")
+
     workflow = ROOT / ".github/workflows/android-ci.yml"
     if not workflow.is_file():
         return fail(".github/workflows/android-ci.yml is missing")
