@@ -148,7 +148,7 @@ class NativePhotoStore(
 
     companion object {
         private const val MAX_PHOTO_BYTES = 16L * 1024L * 1024L
-        private const val MAX_RAW_CHUNK, = 48 * 1024
+        private const val MAX_RAW_CHUNK = 48 * 1024
         private const val MAX_ENCODED_CHUNK = 70_000
         private val ID_PATTERN = Pattern.compile("[A-Za-z0-9_-]{8,80}")
     }

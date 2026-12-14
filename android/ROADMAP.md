@@ -1,67 +1,59 @@
-# DYSTOPIA Android: six-week delivery roadmap
+# DYSTOPIA Android — six-week delivery roadmap
 
-The agreed route is **hybrid**: preserve the existing WebGL world as the 3D viewport and build Android-native services around it. A full Godot/Unity port is deferred because the repository has procedural JavaScript geometry but no exported meshes or source project suitable for a clean native port.
+The agreed route is **hybrid**: retain the existing WebGL world as the 3D viewport and add native Android lifecycle, storage, photo export, and progression services around it. A full Godot/Unity port is deferred because the repository contains procedural JavaScript geometry but no exported meshes or editable scene source.
 
-## Architecture boundary
-
-| Layer | Owns | Must not own |
-|---|---|---|
-| Existing WebGL scene | Rendering, procedural room geometry, camera, collision/movement, synthesized ambience, original lighting and photo render | Android storage, Android permissions, long-term progression, app lifecycle |
-| Kotlin/Compose shell | App lifecycle, immersive mode, device capability policy, local save metadata, MediaStore photo persistence, future album and progression UI | Reimplementing the scene or duplicating its joystick/camera controls |
-| WebMessage bridge | Small versioned messages from the trusted local app origin: checkpoint, quality, haptic, photo transfer | Arbitrary JavaScript execution, network calls, unrestricted file paths |
-| Android asset layer | Offline serving of the original `/web` tree using WebViewAssetLoader | Mutating the original assets during the first integration phase |
-
-## Six-week milestones
-
-### Week 1 — Foundation and preservation
-
-- Keep `main` and the original `web/` tree untouched; create `android/hybrid-foundation`.
-- Add the SDK 36 Android app shell, local asset origin, immersive landscape host, and debug CI.
-- Preserve the source engine's coarse-pointer joystick/look gestures; add only action buttons.
+## Week 1 — Foundation and preservation
+- Keep `main` and the original `web/` assets untouched.
+- Add the SDK 36 Kotlin/Compose shell, local WebView asset origin, landscape immersive mode, and debug CI.
+- Preserve the source engine's touch movement/look system; add only action controls.
 - Add local checkpoint/quality persistence and native JPEG export.
-- Pass static checks and produce the first debug APK in CI.
+- Pass static checks and produce a CI debug APK.
 
-**Exit gate:** CI debug APK builds; offline app boots to the original intro; no source asset is changed.
+**Exit gate:** CI builds; the app boots offline to the original game; original assets remain unchanged.
 
-### Week 2 — Physical-device baseline
+## Week 2 — Physical-device baseline
+- Test low-, mid-, and high-tier Android devices.
+- Confirm WebGL2 and float color-buffer extension support, worker loading, audio unlock, room arrival points, and renderer recovery.
+- Measure cold start, FPS/1% low, PSS, GPU renderer, thermal behavior, battery use, and photo-export latency.
+- Choose the default quality preset from measurements.
 
-- Test low-, mid-, and high-tier Android devices using `TEST_MATRIX.md`.
-- Confirm WebGL2 plus float color-buffer extension support, worker loading, room arrival points, audio unlock, and renderer recovery.
-- Capture FPS, 1% low, PSS, GPU renderer, thermal, battery, cold-start and photo-export measurements.
-- Lock a safe default quality tier from evidence, not guessed device names.
+**Exit gate:** a low-tier and a mid/high-tier device complete a 15-minute run without OOM or renderer crash.
 
-**Exit gate:** one low-tier and one mid/high-tier device complete a 15-minute run without OOM or renderer crash.
+## Week 3 — Three-room gameplay slice
+- Implement Pool Hall, Filtration/Showers, and Bassin des Iris as a playable sequence.
+- Add room-specific valve/light puzzles, light-resource progression, photo evidence scoring, and room unlock state.
+- Connect room completion and photo evidence to native saves and build the in-app photo album.
 
-### Week 3 — Three-room gameplay slice
+**Dependency:** obtain the original editable scene source or isolate a safe, versioned patch point in the minified bundles. These mechanics are not part of the current walk-through and must not be represented as already implemented.
 
-- Scope only Pool Hall, Filtration/Showers, and Bassin des Iris.
-- Add three room-specific valve/light puzzles, a simple light-resource loop, photo evidence scoring, and room unlock state.
-- Connect room completion and photo evidence to the native save store.
-- Add a minimal in-app photo album using saved MediaStore URIs and local metadata.
+## Week 4 — Performance and asset work
+- Profile actual texture and light-bake residency per room.
+- Test Iris atlas downscaling for low/mid tiers only if visual comparisons pass.
+- Prototype KTX2/Basis with ASTC/ETC2 fallback behind a feature flag; retain WebP fallback.
+- Re-run the same benchmark path and compare memory/frame time.
 
-**Dependency:** obtain the original editable scene source or establish a safe, testable patch point in the minified bundles. Do not pretend these puzzles exist in the current walk-through.
+**Exit gate:** measurable improvement without missing textures, broken atlas UVs, or lighting regressions.
 
-**Exit gate:** all three rooms can be completed in sequence; state survives force-stop and relaunch.
+## Week 5 — Product and reliability
+- Add accessible control layout, left-handed mode, sensitivity, reduced motion/bob, and calm mode.
+- Finish photo album metadata and interrupted-export cleanup.
+- Test process death, app background/foreground, screen lock, WebView updates, and low-memory recovery.
+- Add privacy disclosures for locally stored photos.
 
-### Week 4 — Performance and asset work
-
-- Profile which textures and bake fields are actually resident during each room.
-- Reduce the Iris 4K atlas for low/mid tiers only if visual comparisons pass.
-- Prototype KTX2/Basis + ASTC/ETC" fallback behind a feature flag; retain original WebP as fallback.
-- Add room-scoped asset release and memory-pressure recovery where the source renderer permits it.
-- Re-run the same benchmark path and compare before/after.
-
-**Exit gate:** measurable memory or frame-time improvement with no missing textures, broken atlas UVs, or lighting regressions.
-
-### Week 5 — Product and reliability
-
-- Add accessible control layout, left-handed mode, sensitivity, reduced motion/bob, and calm-mode settings.
-- Complete photo album metadata, duplicate treatment, and cleanup of interrupted pending exports.
-- Test process death, rotation policy, screen lock, app background/foreground, WebView updates, and low-memory kills.
-- Add privacy disclosures for locally stored photos and confirm no network dependency is required for core play.
-
-### Week 6 — Release candidate
-
-- Confirm code/art/light-bake rights and replace any uncleared third-party material.
+## Week 6 — Release candidate
+- Confirm code, art, and light-bake rights.
 - Add release signing through GitHub Actions secrets; keep keystore material out of the repository and logs.
-- Build a signed AAB, verify package ID/versioning, inspect the bundle, and run Play internal testing.
+- Build and inspect a signed AAB, then run Play internal testing.
+- Finalise store listing, rating, privacy policy, screenshots, and crash reporting.
+
+**Release gate:** signed AAB passes Play pre-launch checks and closed internal testing. Do not publish before rights clearance.
+
+## Principal risks
+1. Source/art rights are not yet established.
+2. WebGL2 float-buffer support varies by device/GPU.
+3. Texture and bake memory can exceed mid-tier budgets.
+4. The minified bundle is not a substitute for the editable game source.
+5. ASTC requires a compatible KTX2/Basis path in the renderer.
+6. WebView and GPU-driver fragmentation must be measured on real devices.
+7. Photo export must keep bounded transfer sizes and avoid broad storage permissions.
+8. The 126.22 MiB source payload requires APK/AAB size measurement before release.

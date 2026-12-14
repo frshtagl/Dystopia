@@ -129,7 +129,7 @@
     crouchButton.setPointerCapture?.(event.pointerId);
     setCrouch(true);
   });
-  ["pointerup", "pointercancel", "lostpointcapture"].forEach(name =>
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(name =>
     crouchButton.addEventListener(name, event => {
       event.preventDefault(); event.stopPropagation(); setCrouch(false);
     })

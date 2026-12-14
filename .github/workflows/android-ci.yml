@@ -47,11 +47,10 @@ jobs:
         run: python3 android/scripts/verify_android_scaffold.py
 
       - name: Verify the original web build
-        run: python android/scripts/verify_web_assets.py
+        run: python3 android/scripts/verify_web_assets.py
 
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
-
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
