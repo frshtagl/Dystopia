@@ -191,6 +191,12 @@
         game.teleport(STATIONS[current].pose);
       }
       const arrival = document.getElementById("arrival");
+      if (arrival && current !== "pool" && current !== "freeplay" && ![...arrival.options].some((option) => option.value === current)) {
+        const option = document.createElement("option");
+        option.value = current;
+        option.textContent = current === "showers" ? "Douches" : STATIONS[current].title;
+        arrival.add(option);
+      }
       if (arrival) arrival.value = current === "pool" ? "" : current;
       const place = document.getElementById("place");
       if (place) place.textContent = current === "pool" ? "Piscine des Ormes" : STATIONS[current].title;
