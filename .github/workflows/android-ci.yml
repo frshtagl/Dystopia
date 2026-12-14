@@ -98,19 +98,32 @@ jobs:
             adb shell am start -n com.dystopia.game/.MainActivity
 
             for attempt in $(seq 1 150); do
-              if adb logcat -d -s DystopiaWebView:I | grep -q "DYSTOPIA_ENGINE_READY"; then
-                echo "DYSTOPIA Android startup passed: WebGL engine-ready signal received."
-                adb logcat -d -s DystopiaWebView:I
-                exit 0
-              fi
-              if adb logcat -d -s DystopiaWebView:E | grep -q "DYSTOPIA_JS_ERROR"; then
+              LOGS="$(adb logcat -d -s DystopiaWebView:I DystopiaWebView:E)"
+              if printf '%s' "$LOGS" | grep -q "DYSTOPIA_JS_ERROR"; then
                 echo "DYSTOPIA Android startup failed with a JavaScript error:"
-                adb logcat -d -s DystopiaWebView:E
+                printf '%s\n' "$LOGS"
                 exit 1
+              fi
+              if printf '%s' "$LOGS" | grep -q "DYSTOPIA_ENGINE_READY" && printf '%s' "$LOGS" | grep -q "DYSTOPIA_FIELDLOG_READY"; then
+                echo "DYSTOPIA Android startup passed: WebGL engine and field-log UI are ready."
+                printf '%s\n' "$LOGS"
+                sleep 3
+                adb exec-out screencap -p > dystopia-emulator-smoke.png
+                test -s dystopia-emulator-smoke.png
+                exit 0
               fi
               sleep 2
             done
 
-            echo "DYSTOPIA Android startup timed out before the WebGL engine-ready signal."
+            echo "DYSTOPIA Android startup timed out before engine and field-log readiness."
             adb logcat -d -s DystopiaWebView:*
             exit 1
+
+      - name: Upload emulator smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dystopia-android-emulator-smoke
+          path: dystopia-emulator-smoke.png
+          if-no-files-found: ignore
+          retention-days: 14
