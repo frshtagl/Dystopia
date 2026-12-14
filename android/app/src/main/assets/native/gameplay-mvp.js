@@ -112,9 +112,9 @@
     panel.setAttribute("aria-label", "DYSTOPIA field notes");
     panel.setAttribute("aria-live", "polite");
     panel.innerHTML = `
-      <button class="df-expand" type="button">FIELD NOTES</button>
+      <button class="df-expand" id="df-expand" type="button">FIELD NOTES</button>
       <div class="df-body">
-        <div class="df-head"><span class="df-kicker">Field notes · Piscine des Ormes</span><button class="df-collapse" type="button" aria-label="Collapse field notes">−</button></div>
+        <div class="df-head"><span class="df-kicker">Field notes · Piscine des Ormes</span><button class="df-collapse" id="df-collapse" type="button" aria-label="Collapse field notes">−</button></div>
         <div class="df-kicker" id="df-chapter"></div>
         <h2 class="df-title" id="df-title"></h2>
         <p class="df-copy" id="df-copy"></p>
@@ -168,7 +168,7 @@
       el("df-progress").style.width = `${Math.round((count / ORDER.length) * 100)}%`;
       el("df-count").textContent = `${count} / ${ORDER.length} records`;
       el("df-state").textContent = done ? "Evidence secured" : "Awaiting evidence";
-      el("df-action").textContent = current === "freplay"
+      el("df-action").textContent = current === "freeplay"
         ? "Return to Pool Hall"
         : done
           ? (current === "iris" ? "Return to Pool Hall" : "Next checkpoint")
