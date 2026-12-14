@@ -53,6 +53,9 @@ def main() -> int:
         return fail("native message bridge must enforce origin and main-frame restrictions")
     if '"engine-ready" -> mainHandler.post' not in bridge:
         return fail("native shell must wait for the WebGL engine-ready signal")
+    activity = (APP / "src/main/java/com/dystopia/game/MainActivity.kt").read_text(encoding="utf-8")
+    if 'status != "ready" && status != "fieldlog-ready"' not in activity:
+        return fail("native loading overlay must remain hidden after field-log readiness")
     fieldlog_js = (APP / "src/main/assets/native/gameplay-mvp.js").read_text(encoding="utf-8")
     required_fieldlog_controls = (
         '<button class="df-expand" id="df-expand"',
