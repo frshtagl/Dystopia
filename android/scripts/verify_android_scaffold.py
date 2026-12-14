@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""Static checks for the Android wrapper before invoking Gradle."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[2]
+ANDROID = ROOT / "android"
+APP = ANDROID / "app"
+
+
+def fail(message: str) -> int:
+    print(f"ERROR: {message}")
+    return 1
+
+
+def main() -> int:
+    manifest = APP / "src/main/AndroidManifest.xml"
+    try:
+        tree = ET.parse(manifest)
+    except (OSError, ET.ParseError) as exc:
+        return fail(f"AndroidManifest.xml is invalid: {exc}")
+
+    app = tree.getroot().find("application")
+    if app is None or app.get("{http://schemas.android.com/apk/res/android}hardwareAccelerated") != "true":
+        return fail("application must explicitly enable hardware acceleration")
+
+    build_file = (APP / "build.gradle.kts").read_text(encoding="utf-8")
+    required_build_tokens = (
+        "compileSdk = 36",
+        'buildToolsVersion = "36.0.0"',
+        "targetSdk = 36",
+        "minSdk = 29",
+        'assets.srcDir("../../web")',
+        'androidx.webkit:webkit:1.18.0',
+    )
+    missing = [token for token in required_build_tokens if token not in build_file]
+    if missing:
+        return fail("app build configuration is missing: " + ", ".join(missing))
+
+    webview = (APP / "src/main/java/com/dystopia/game/GameWebView.kt").read_text(encoding="utf-8")
+    bridge = (APP / "src/main/java/com/dystopia/game/GameMessageBridge.kt").read_text(encoding="utf-8")
+    if "WebViewAssetLoader" not in webview or "blockNetworkLoads = true" not in webview:
+        return fail("WebView must use local asset loading and block network loads")
+    if "setOf(DYSTOPIA_ORIGIN)" not in bridge or "isMainFrame" not in bridge:
+        return fail("native message bridge must enforce origin and main-frame restrictions")
+
+    required_sources = (
+        APP / "src/main/java/com/dystopia/game/GameSaveStore.kt",
+        APP / "src/main/java/com/dystopia/game/NativePhotoStore.kt",
+        APP / "src/main/assets/native/mobile-controls.js",
+    )
+    absent = [str(path.relative_to(ROOT)) for path in required_sources if not path.is_file()]
+    if absent:
+        return fail("required Android source files are missing: " + ", ".join(absent))
+
+    # The shell must not request broad legacy/shared storage access.
+    permissions = [
+        node.get("{http://schemas.android.com/apk/res/android}name", "")
+        for node in tree.getroot().findall("uses-permission")
+    ]
+    forbidden = {"android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"}
+    if forbidden.intersection(permissions):
+        return fail("broad legacy storage permission found in AndroidManifest.xml")
+
+    js = APP / "src/main/assets/native/mobile-controls.js"
+    try:
+        subprocess.run(["node", "--check", str(js)], check=True, capture_output=True, text=True)
+    except FileNotFoundError:
+        print("NOTE: Node.js not installed; skipped injected JavaScript syntax check")
+    except subprocess.CalledProcessError as exc:
+        return fail(f"mobile-controls.js syntax check failed: {exc.stderr.strip()}")
+
+    workflow = ROOT / ".github/workflows/android-ci.yml"
+    if not workflow.is_file():
+        return fail(".github/workflows/android-ci.yml is missing")
+    workflow_text = workflow.read_text(encoding="utf-8")
+    if '"platforms;android-36"' not in workflow_text or '"build-tools;36.0.0"' not in workflow_text:
+        return fail("CI must install Android platform 36 and Build Tools 36.0.0")
+
+    print("Android scaffold OK: SDK 36, local WebView assets, restricted bridge, save/photo layer, and JS syntax.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
