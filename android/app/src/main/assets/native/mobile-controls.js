@@ -100,11 +100,17 @@
   };
 
   const button = action => hud.querySelector(`[data-action="${action}"]`);
-  const torchButton = button("torch");
-  const crouchButton = button("crouch");
-  const bounceButton = button("bounce");
+  const requireButton = action => {
+    const element = button(action);
+    if (!element) throw new Error(`Android HUD is missing its [data-action="${action}"] button`);
+    return element;
+  };
+  const pauseButton = requireButton("pause");
+  const torchButton = requireButton("torch");
+  const crouchButton = requireButton("crouch");
+  const bounceButton = requireButton("bounce");
 
-  button("pause").addEventListener("click", event => {
+  pauseButton.addEventListener("click", event => {
     event.preventDefault(); event.stopPropagation();
     document.getElementById("pause")?.click();
   });
@@ -145,7 +151,7 @@
     postNative("haptic");
   });
 
-  const photoButton = button("photo");
+  const photoButton = requireButton("photo");
   if (!window.DystopiaNative) {
     photoButton.disabled = true;
     photoButton.textContent = "PHOTO OFF";
