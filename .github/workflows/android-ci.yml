@@ -1,0 +1,142 @@
+name: DYSTOPIA Android CI
+
+on:
+  push:
+    branches: [main, "android/**"]
+    paths:
+      - "android/**"
+      - "web/**"
+      - ".github/workflows/android-ci.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "android/**"
+      - "web/**"
+      - ".github/workflows/android-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dystopia-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debug-apk:
+    name: Verify assets and build debug APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android 37.0 compile SDK packages
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0" "platform-tools"
+
+      - name: Verify Android wrapper scaffold
+        run: python3 android/scripts/verify_android_scaffold.py
+
+      - name: Verify the original web build
+        run: python3 android/scripts/verify_web_assets.py
+
+      - name: Assemble debug APK
+        run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
+
+      - name: Verify APK package metadata
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "package: name='com.dystopia.game'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "sdkVersion:'29'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "targetSdkVersion:'36'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "application-label:'DYSTOPIA'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label:)" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          stat -c "Debug APK size: %s bytes" "$APK"
+
+      - name: Verify packaged WebView assets
+        run: python3 android/scripts/verify_apk_assets.py android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dystopia-android-debug
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Enable KVM for Android emulator
+        shell: bash
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          if [ -e /dev/kvm ]; then
+            echo "KVM acceleration is available."
+          else
+            echo "KVM is unavailable on this runner; enabling Android Emulator TCG fallback."
+            echo "ANDROID_I_WANT_MY_TCG=yes" >> "$GITHUB_ENV"
+          fi
+
+      - name: Launch game in Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot
+          script: |
+            set -euo pipefail
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -n com.dystopia.game/.MainActivity
+
+            for attempt in $(seq 1 150); do
+              LOGS="$(adb logcat -d -s DystopiaWebView:I DystopiaWebView:E)"
+              if printf '%s' "$LOGS" | grep -q "DYSTOPIA_JS_ERROR"; then
+                echo "DYSTOPIA Android startup failed with a JavaScript error:"
+                printf '%s\n' "$LOGS"
+                exit 1
+              fi
+              if printf '%s' "$LOGS" | grep -q "DYSTOPIA_ENGINE_READY" && printf '%s' "$LOGS" | grep -q "DYSTOPIA_FIELDLOG_READY"; then
+                echo "DYSTOPIA Android startup passed: WebGL engine and field-log UI are ready."
+                printf '%s\n' "$LOGS"
+                sleep 3
+                adb exec-out screencap -p > dystopia-emulator-smoke.png
+                test -s dystopia-emulator-smoke.png
+                exit 0
+              fi
+              sleep 2
+            done
+
+            echo "DYSTOPIA Android startup timed out before engine and field-log readiness."
+            adb logcat -d -s DystopiaWebView:*
+            exit 1
+
+      - name: Upload emulator smoke screenshot
+        if: always()
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: dystopia-android-emulator-smoke
+          path: dystopia-emulator-smoke.png
+          if-no-files-found: ignore
+          retention-days: 14

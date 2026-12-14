@@ -99,7 +99,7 @@ Asset classes present:
   • 113 WebP textures (albedo, normal, decal/atlas, backdrops).
   • 1 JPEG cover image (1600x900).
   • 2 JSON manifests (light bake registries).
-  • 7 gzip-compressed binary light fields (.bin.gz).
+  • 5 gzip-compressed binary light fields (.bin.gz).
   • 2 raw binary lookup tables (.bin: glaze, stipple).
   • 11 JS modules + 1 CSS + 1 worker + 1 HTML.
 
@@ -1983,3 +1983,37 @@ SECTION 13 — QUICK REFERENCE NUMBERS
 
 END OF DOCUMENT
 ====================================================================================================
+
+
+====================================================================================================
+ANDROID BRANCH ADDENDUM — 2026-12-14
+====================================================================================================
+
+The original mirror inventory above remains the 166-file baseline. The Android
+branch preserves the original web bundle and adds one separate runtime bundle:
+
+  web/index.html now references web/assets/index-android-bridge.js.
+  web/assets/index-DTApfuKV.js remains unchanged as the original baseline.
+  index-android-bridge.js adds a guarded API available only when the URL contains
+  android=1. It exposes walker teleport/reset/player-pose functions for the
+  native Android progression layer. It does not enable the QA mode or
+  preserveDrawingBuffer path.
+
+The web asset inventory on the Android branch is therefore 167 files (166
+baseline files plus the Android bridge bundle). Android-only injected scripts
+remain outside the web inventory:
+
+  android/app/src/main/assets/native/mobile-controls.js
+  android/app/src/main/assets/native/gameplay-mvp.js
+
+The current web tree contains five `.bin.gz` lighting fields and two raw `.bin`
+lookup tables. The Android lighting loader tries both `.bin.gz` and
+Android-packaged `.bin` names, checks the gzip signature, and decompresses only
+when required. CI compares all five packaged lighting payloads byte-for-byte
+with the decompressed original gzip source assets.
+
+The field log uses the existing arrival coordinates and native photo-export
+success event to track five photographic checkpoints: Pool Hall, Filter
+Gallery, Showers, Basin 2, and Bassin des Iris. Progress is stored in WebView
+local storage; the current checkpoint is also persisted natively. Physical valve
+and light-alignment puzzles are not yet implemented.
