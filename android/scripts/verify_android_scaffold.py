@@ -54,7 +54,7 @@ def main() -> int:
     if '"engine-ready" -> mainHandler.post' not in bridge:
         return fail("native shell must wait for the WebGL engine-ready signal")
     html_bootstrap = (WEB / "index.html").read_text(encoding="utf-8")
-    if 'type: "engine-ready"' not in html_bootstrap or "[DYSTOPIA_RUNTIME_ERROR]" not in html_bootstrap:
+    if 'type: "engine-ready"' not in html_bootstrap or "[DYSTOPIA_RUNTIME_ERROR]" not in html_bootstrap or "[DYSTOPIA_ENGINE_READY]" not in html_bootstrap:
         return fail("web bootstrap must report engine readiness and JavaScript error locations")
 
     required_sources = (
