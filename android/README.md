@@ -21,7 +21,7 @@ This foundation packages the existing `web/` WebGL build inside a Kotlin/Jetpack
 - Android Gradle Plugin: **9.1.1**
 - Gradle: **9.3.1**
 - Built-in Kotlin: **2.2.10** (Compose compiler plugin 2.2.10)
-- Compile SDK: **37**
+- Compile SDK: **37.0**
 - Target SDK: **36**
 - Build Tools: **36.0.0**
 - Minimum SDK: **29**
@@ -39,7 +39,7 @@ python3 android/scripts/verify_web_assets.py
 gradle --no-daemon -p android :app:assembleDebug
 ```
 
-CI installs Android Platform 37 and Build Tools 36.0.0, runs both verifiers, builds the debug APK, and uploads it as a workflow artifact.
+CI installs Android Platform 37.0 and Build Tools 36.0.0, then verifies the built APK package name, minimum SDK, target SDK, and label with AAPT, runs both verifiers, builds the debug APK, and uploads it as a workflow artifact.
 
 ## Three-room MVP
 
@@ -58,4 +58,4 @@ The existing `basin2`, `splash`, and `gallery2` arrival points remain available 
 
 ## Verification status
 
-Static checks and JavaScript syntax checks have passed locally. The full Gradle build and physical-device WebGL2 test are still pending CI and device testing.
+CI static checks, web-asset integrity checks, Kotlin compilation, and debug APK assembly have passed. The APK archive and required game assets were inspected. Physical-device WebGL2, touch, photo-export, thermal, and memory testing remain outstanding.

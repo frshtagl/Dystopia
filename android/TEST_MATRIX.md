@@ -23,6 +23,14 @@ A build is not accepted as playable until all required rows pass on physical har
 - [ ] App survives background/foreground, screen lock, WebGL context loss, and WebView renderer termination.
 - [ ] No untrusted external URL or network request is needed for core play.
 
+## Gameplay field-log test sequence
+
+1. Enter the Pool Hall and capture evidence through the Field Notes card.
+2. Use Next Checkpoint to travel to Filter Gallery, Showers, Basin 2, then Iris.
+3. Confirm each successful native photo export updates progress once only.
+4. Force-stop at Showers, relaunch, and confirm the app resumes at the same station with previous evidence retained.
+5. Select an optional arrival point and confirm it does not incorrectly complete a survey checkpoint.
+
 ## Capture with every test report
 
 Record device model, Android build, WebView package/version, GPU renderer, RAM, selected quality, room, average FPS, 1% low, peak PSS, temperature before/after, crash logs, and a short screen recording. A test report without these fields is not a comparable benchmark.

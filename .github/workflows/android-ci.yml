@@ -53,6 +53,19 @@ jobs:
       - name: Assemble debug APK
         run: gradle --no-daemon --stacktrace -p android :app:assembleDebug
 
+      - name: Verify APK package metadata
+        shell: bash
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$AAPT" dump badging "$APK" > "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "package: name='com.dystopia.game'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "sdkVersion:'29'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "targetSdkVersion:'36'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -q "application-label:'DYSTOPIA'" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label:)" "$RUNNER_TEMP/dystopia-apk-badging.txt"
+          stat -c "Debug APK size: %s bytes" "$APK"
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7.0.2
         with:

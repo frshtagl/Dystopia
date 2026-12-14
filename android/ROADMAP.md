@@ -4,7 +4,7 @@ The agreed route is **hybrid**: retain the existing WebGL world as the 3D viewpo
 
 ## Week 1 — Foundation and preservation
 - Keep `main` and the original `web/` assets untouched.
-- Add the SDK 36 Kotlin/Compose shell, local WebView asset origin, landscape immersive mode, and debug CI.
+- Add the target-SDK-36 / compile-SDK-37.0 Kotlin/Compose shell, local WebView asset origin, landscape immersive mode, and debug CI.
 - Preserve the source engine's touch movement/look system; add only action controls.
 - Add local checkpoint/quality persistence and native JPEG export.
 - Pass static checks and produce a CI debug APK.
@@ -20,7 +20,7 @@ The agreed route is **hybrid**: retain the existing WebGL world as the 3D viewpo
 **Exit gate:** a low-tier and a mid/high-tier device complete a 15-minute run without OOM or renderer crash.
 
 ## Week 3 — Three-room gameplay slice
-- The first playable photo-evidence field log is now implemented across Pool Hall, Filter Gallery, Showers, Basin 2, and Iris checkpoints.
+- The first playable photo-evidence field log is implemented across Pool Hall, Filter Gallery, Showers, Basin 2, and Iris checkpoints; the CI debug APK builds successfully.
 - Extend the sequence with physical valve/light puzzles in Pool Hall, Filtration/Showers, and Bassin des Iris.
 - Add room-specific valve/light puzzles, light-resource progression, photo evidence scoring, and room unlock state.
 - Connect room completion and photo evidence to native saves and build the in-app photo album.

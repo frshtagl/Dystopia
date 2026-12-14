@@ -1983,3 +1983,31 @@ SECTION 13 — QUICK REFERENCE NUMBERS
 
 END OF DOCUMENT
 ====================================================================================================
+
+
+====================================================================================================
+ANDROID BRANCH ADDENDUM — 2026-12-14
+====================================================================================================
+
+The original mirror inventory above remains the 166-file baseline. The Android
+branch preserves the original web bundle and adds one separate runtime bundle:
+
+  web/index.html now references web/assets/index-android-bridge.js.
+  web/assets/index-DTApfuKV.js remains unchanged as the original baseline.
+  index-android-bridge.js adds a guarded API available only when the URL contains
+  android=1. It exposes walker teleport/reset/player-pose functions for the
+  native Android progression layer. It does not enable the QA mode or
+  preserveDrawingBuffer path.
+
+The web asset inventory on the Android branch is therefore 167 files (166
+baseline files plus the Android bridge bundle). Android-only injected scripts
+remain outside the web inventory:
+
+  android/app/src/main/assets/native/mobile-controls.js
+  android/app/src/main/assets/native/gameplay-mvp.js
+
+The field log uses the existing arrival coordinates and native photo-export
+success event to track five photographic checkpoints: Pool Hall, Filter
+Gallery, Showers, Basin 2, and Bassin des Iris. Progress is stored in WebView
+local storage; the current checkpoint is also persisted natively. Physical valve
+and light-alignment puzzles are not yet implemented.
