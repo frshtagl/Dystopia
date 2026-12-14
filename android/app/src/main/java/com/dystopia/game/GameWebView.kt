@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.ConsoleMessage
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -69,6 +70,7 @@ private fun createDystopiaWebView(
         .addPathHandler("/", WebViewAssetLoader.AssetsPathHandler(context))
         .build()
 
+    var lastConsoleError: String? = null
     val webView = WebView(context).apply {
         setBackgroundColor(android.graphics.Color.BLACK)
         isVerticalScrollBarEnabled = false
@@ -129,7 +131,7 @@ private fun createDystopiaWebView(
                             .use { it.readText() }
                         view.evaluateJavascript(mobileControls) {
                             view.evaluateJavascript(gameplayLayer, null)
-                            onStatus("ready")
+                            onStatus(lastConsoleError ?: "ready")
                         }
                     }.onFailure { error ->
                         onStatus("error: Android game layer could not initialise: ${error.message}")
@@ -163,7 +165,15 @@ private fun createDystopiaWebView(
             }
         }
 
-        webChromeClient = WebChromeClient()
+        webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                if (message.messageLevel() == ConsoleMessage.MessageLevel.ERROR) {
+                    lastConsoleError = "error: ${message.message()}"
+                    onStatus(lastConsoleError!!)
+                }
+                return true
+            }
+        }
         loadUrl(buildStartUrl(saveStore))
     }
 

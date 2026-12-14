@@ -2006,6 +2006,10 @@ remain outside the web inventory:
   android/app/src/main/assets/native/mobile-controls.js
   android/app/src/main/assets/native/gameplay-mvp.js
 
+The Android lighting loader tries both `.bin.gz` and Android-packaged `.bin`
+names, checks the gzip signature, and decompresses only when required. CI
+compares the packaged payload bytes with the original gzip source assets.
+
 The field log uses the existing arrival coordinates and native photo-export
 success event to track five photographic checkpoints: Pool Hall, Filter
 Gallery, Showers, Basin 2, and Bassin des Iris. Progress is stored in WebView

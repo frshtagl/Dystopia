@@ -57,6 +57,7 @@ def main() -> int:
         APP / "src/main/java/com/dystopia/game/NativePhotoStore.kt",
         APP / "src/main/assets/native/mobile-controls.js",
         APP / "src/main/assets/native/gameplay-mvp.js",
+        ANDROID / "scripts/verify_apk_assets.py",
     )
     absent = [str(path.relative_to(ROOT)) for path in required_sources if not path.is_file()]
     if absent:
@@ -81,8 +82,14 @@ def main() -> int:
         return fail(f"injected JavaScript syntax check failed: {exc.stderr.strip()}")
 
     android_bundle = WEB / "assets/index-android-bridge.js"
-    if not android_bundle.is_file() or "DystopiaAndroidGame" not in android_bundle.read_text(encoding="utf-8"):
-        return fail("Android-only game bridge bundle is missing or does not expose the guarded Android API")
+    if not android_bundle.is_file():
+        return fail("Android-only game bridge bundle is missing")
+    bundle_text = android_bundle.read_text(encoding="utf-8")
+    if "DystopiaAndroidGame" not in bundle_text:
+        return fail("Android-only game bridge does not expose the guarded Android API")
+    lighting_fragments = ('".bin.gz"+e', '".bin"+e', "r[0]===31&&r[1]===139")
+    if any(fragment not in bundle_text for fragment in lighting_fragments):
+        return fail("Android lighting loader must support both gzip and raw .bin asset names")
 
     workflow = ROOT / ".github/workflows/android-ci.yml"
     if not workflow.is_file():

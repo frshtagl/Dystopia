@@ -66,6 +66,9 @@ jobs:
           grep -E "^(package:|sdkVersion:|targetSdkVersion:|application-label:)" "$RUNNER_TEMP/dystopia-apk-badging.txt"
           stat -c "Debug APK size: %s bytes" "$APK"
 
+      - name: Verify packaged WebView assets
+        run: python3 android/scripts/verify_apk_assets.py android/app/build/outputs/apk/debug/app-debug.apk
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7.0.2
         with:

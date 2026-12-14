@@ -37,6 +37,7 @@ From the repository root:
 python3 android/scripts/verify_android_scaffold.py
 python3 android/scripts/verify_web_assets.py
 gradle --no-daemon -p android :app:assembleDebug
+python3 android/scripts/verify_apk_assets.py android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
 CI installs Android Platform 37.0 and Build Tools 36.0.0, then verifies the built APK package name, minimum SDK, target SDK, and label with AAPT, runs both verifiers, builds the debug APK, and uploads it as a workflow artifact.
@@ -47,7 +48,7 @@ CI installs Android Platform 37.0 and Build Tools 36.0.0, then verifies the buil
 2. **Filtration / Showers** — existing `filters` arrival; intended first repair-and-water progression chapter.
 3. **Bassin des Iris** — existing `iris` arrival; visual climax and signature photograph.
 
-The existing `basin2`, `splash`, and `gallery2` arrival points remain available for testing. The current gameplay layer implements checkpoint-based photo evidence and local progress. It does **not** yet implement physical valve puzzles, flashlight battery economy, composition scoring, or a thumbnail photo-album screen. Those are the next gameplay phase and require a safe patch point in the original scene code.
+The existing `basin2`, `splash`, and `gallery2` arrival points remain available for testing. The Android lighting loader tries both `.bin.gz` and Android-packaged `.bin` names, and verifies gzip signatures before decompression. The current gameplay layer implements checkpoint-based photo evidence and local progress. It does **not** yet implement physical valve puzzles, flashlight battery economy, composition scoring, or a thumbnail photo-album screen. Those are the next gameplay phase and require a safe patch point in the original scene code.
 
 ## Important constraints
 
