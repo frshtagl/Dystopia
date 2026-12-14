@@ -29,7 +29,8 @@ def main() -> int:
 
     build_file = (APP / "build.gradle.kts").read_text(encoding="utf-8")
     required_build_tokens = (
-        "compileSdk = 37",
+        "version = release(37)",
+        "minorApiLevel = 0",
         'buildToolsVersion = "36.0.0"',
         "targetSdk = 36",
         "minSdk = 29",
@@ -80,7 +81,7 @@ def main() -> int:
     if not workflow.is_file():
         return fail(".github/workflows/android-ci.yml is missing")
     workflow_text = workflow.read_text(encoding="utf-8")
-    if '"platforms;android-37"' not in workflow_text or '"build-tools;36.0.0"' not in workflow_text:
+    if '"platforms;android-37.0"' not in workflow_text or '"build-tools;36.0.0"' not in workflow_text:
         return fail("CI must install Android platform 37, target SDK 36, and Build Tools 36.0.0")
 
     print("Android scaffold OK: compile SDK 37 / target SDK 36, local WebView assets, restricted bridge, save/photo layer, and JS syntax.")
