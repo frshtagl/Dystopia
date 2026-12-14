@@ -27,7 +27,7 @@ This foundation packages the existing `web/` WebGL build inside a Kotlin/Jetpack
 - Minimum SDK: **29**
 - JDK: **17**
 
-Target SDK remains 36. Compile SDK 37 is used to satisfy the December 2026 AndroidX Compose/Core AAR metadata requirements; compiling against 37 does not itself opt the app into API 37 runtime behaviour.
+Target SDK remains 36. Compile SDK 37.0 is used to satisfy the December 2026 AndroidX Compose/Core AAR metadata requirements; compiling against 37 does not itself opt the app into API 37 runtime behaviour.
 
 ## Build
 
@@ -40,7 +40,7 @@ gradle --no-daemon -p android :app:assembleDebug
 python3 android/scripts/verify_apk_assets.py android/app/build/outputs/apk/debug/app-debug.apk
 ```
 
-CI installs Android Platform 37.0 and Build Tools 36.0.0, then verifies the built APK package name, minimum SDK, target SDK, and label with AAPT, runs both verifiers, builds the debug APK, and uploads it as a workflow artifact.
+CI installs Android Platform 37.0 and Build Tools 36.0.0, runs the Android scaffold and source-web verifiers, assembles the debug APK, verifies its package metadata with AAPT, checks packaged lighting payloads against source assets, and uploads the artifact.
 
 ## Three-room MVP
 
@@ -59,4 +59,4 @@ The existing `basin2`, `splash`, and `gallery2` arrival points remain available 
 
 ## Verification status
 
-CI static checks, web-asset integrity checks, Kotlin compilation, and debug APK assembly have passed. The APK archive and required game assets were inspected. Physical-device WebGL2, touch, photo-export, thermal, and memory testing remain outstanding.
+CI static checks, web-asset integrity checks, Kotlin compilation, APK metadata checks, packaged lighting-payload verification, and debug APK assembly have passed. The APK archive and required game assets were inspected. Physical-device WebGL2, touch, photo-export, thermal, and memory testing remain outstanding.

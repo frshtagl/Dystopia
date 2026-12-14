@@ -99,7 +99,7 @@ Asset classes present:
   • 113 WebP textures (albedo, normal, decal/atlas, backdrops).
   • 1 JPEG cover image (1600x900).
   • 2 JSON manifests (light bake registries).
-  • 7 gzip-compressed binary light fields (.bin.gz).
+  • 5 gzip-compressed binary light fields (.bin.gz).
   • 2 raw binary lookup tables (.bin: glaze, stipple).
   • 11 JS modules + 1 CSS + 1 worker + 1 HTML.
 
@@ -2006,9 +2006,11 @@ remain outside the web inventory:
   android/app/src/main/assets/native/mobile-controls.js
   android/app/src/main/assets/native/gameplay-mvp.js
 
-The Android lighting loader tries both `.bin.gz` and Android-packaged `.bin`
-names, checks the gzip signature, and decompresses only when required. CI
-compares the packaged payload bytes with the original gzip source assets.
+The current web tree contains five `.bin.gz` lighting fields and two raw `.bin`
+lookup tables. The Android lighting loader tries both `.bin.gz` and
+Android-packaged `.bin` names, checks the gzip signature, and decompresses only
+when required. CI compares all five packaged lighting payloads byte-for-byte
+with the decompressed original gzip source assets.
 
 The field log uses the existing arrival coordinates and native photo-export
 success event to track five photographic checkpoints: Pool Hall, Filter

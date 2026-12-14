@@ -20,7 +20,7 @@ The agreed route is **hybrid**: retain the existing WebGL world as the 3D viewpo
 **Exit gate:** a low-tier and a mid/high-tier device complete a 15-minute run without OOM or renderer crash.
 
 ## Week 3 — Three-room gameplay slice
-- The first playable photo-evidence field log is implemented across Pool Hall, Filter Gallery, Showers, Basin 2, and Iris checkpoints; the CI debug APK builds successfully.
+- The first playable photo-evidence field log is implemented across Pool Hall, Filter Gallery, Showers, Basin 2, and Iris checkpoints. CI builds the debug APK, validates target SDK 36 / minimum SDK 29, and verifies all five packaged lighting payloads.
 - Extend the sequence with physical valve/light puzzles in Pool Hall, Filtration/Showers, and Bassin des Iris.
 - Add room-specific valve/light puzzles, light-resource progression, photo evidence scoring, and room unlock state.
 - Connect room completion and photo evidence to native saves and build the in-app photo album.
