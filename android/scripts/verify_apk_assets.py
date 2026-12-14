@@ -73,6 +73,8 @@ def main() -> int:
             if bundle_path not in names:
                 return fail(f"main game JavaScript bundle is missing: {bundle_path}")
             bundle = archive.read(bundle_path).decode("utf-8")
+            if 'type: "engine-ready"' not in index or "[DYSTOPIA_RUNTIME_ERROR]" not in index:
+                return fail("APK is missing the startup diagnostics and engine-ready handshake")
 
             required_fragments = (
                 '".bin.gz"+e',
